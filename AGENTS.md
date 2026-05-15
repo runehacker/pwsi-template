@@ -43,7 +43,7 @@
 1. **Markdown 是真相源** — frontmatter 提供结构、正文提供叙事
 2. **写入期编译 > 查询期检索** — artifacts/topics 是已编译资产
 3. **派生层只服务快查询** — tracker / `tools/.index.db` / 周报都是视图
-4. **复用现有协议** — AGENTS.md / Skills / GitHub Actions / Notion，不发明
+4. **复用现有协议** — AGENTS.md / Skills / GitHub Actions，不发明（外部协作平台按需选用）
 5. **垂直分工** — 每层只解决一个问题
 
 ---
@@ -293,10 +293,18 @@ inquire 类型可简化为单段 `## 询问`。接手 agent 读后追加 `audit.
 - 矛盾（同一 slug 状态在多处不一致）
 - 断引用（artifact `location` 指向的文件不存在）
 
-### E. 外部同步（Notion / Linear / Jira 等）
-更新完 worklines/log 后，通过对应 MCP 同步推送。ID 映射建议放在 `shared/external-sync-map.md`（按需创建）。
+### E. 外部同步（可选，跳过即可）
 
-**任务 DB 管理规则（建议严格遵守）**：
+> **本段完全可选**。PWSI 自闭环跑得通；如果你不用任何外部协作平台（Notion / Linear / Jira / Asana / ClickUp / Trello / Monday 等），直接跳过本段。
+> 真相源永远在本地 markdown + git，外部系统只是派生层。
+
+如果你**确实**需要把 PWSI 状态推到某个外部平台：
+
+- 更新完 worklines/log 后，通过对应 MCP 同步推送
+- ID 映射建议放在 `shared/external-sync-map.md`（按需创建；具体平台可命名为 `notion-sync-map.md` / `linear-sync-map.md` 等）
+- 推荐通过 agent 的 MCP 工具手动调用，而不是写自动化脚本——OAuth 凭据管理简单 + 映射歧义现场判断
+
+**外部任务 DB 管理规则（如果你启用了外部同步，建议严格遵守）**：
 - **合法来源（仅限以下两种）**：① 周报"下周计划"中的条目 ② tracker 关键里程碑中有明确日期的事件。worklines 中的"下一步"是 agent 工作备忘，不得直接作为创建任务的依据
 - **一致性约束**：任务 DB、周报下周计划、tracker 里程碑（已实质上等价于 worklines 里程碑聚合）三处必须互相一致
 - **状态联动**：当工作线状态变为 `done` 时，必须同步将该工作线下所有关联任务标记为"已完成"并填写完成日期

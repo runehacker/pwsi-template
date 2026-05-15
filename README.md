@@ -5,7 +5,7 @@
 
 ## 是什么
 
-PWSI 是一套基于 Markdown + git 的项目知识管理与多 agent 协作协议，由真实场景（多个并行 AI 项目 / 多 agent 同时在仓工作 / 周报与外部任务 DB 同步压力）沉淀而来。核心主张：
+PWSI 是一套基于 Markdown + git 的项目知识管理与多 agent 协作协议，由真实场景（多个并行 AI 项目 / 多 agent 同时在仓工作 / 周报与任务追踪压力）沉淀而来。核心主张：
 
 1. **Markdown 是真相源** — frontmatter 提供结构、正文提供叙事。
 2. **写入期编译 > 查询期检索** — artifacts / topics 是在创作过程中沉淀回写的已编译资产，不靠运行时查询拼接。
@@ -14,6 +14,16 @@ PWSI 是一套基于 Markdown + git 的项目知识管理与多 agent 协作协�
 5. **垂直分工** — 每层只解决一个问题（过程 / 产出 / 知识 / 事件流 / 索引）。
 
 详细架构与日常工作流见 [AGENTS.md](AGENTS.md)。
+
+### 不依赖任何第三方协作平台
+
+PWSI 真相源是本地 markdown + git，**完全自闭环**。Notion / Linear / Jira / Asana / ClickUp / Trello / Monday 等外部工具**都是可选**——你可以：
+
+- **完全不用任何外部工具** → 直接忽略 `shared/external-sync-map.md.template` 和 `tools/external_sync.py`，PWSI 跑得通
+- **用其中某一个** → 把模板按需重命名（例如 `notion-sync-map.md` / `linear-sync-map.md`），通过 agent 的 MCP 工具手动同步
+- **用多个** → 创建多个映射文件分别对应
+
+模板里偶尔提到 Notion / Linear / Jira 只是举例，**没有任何一个是默认或必需**。
 
 ## 谁适合用
 
@@ -35,12 +45,12 @@ pwsi-template/
 ├── .github/workflows/           # GitHub Actions（health-check / weekly-report-draft）
 │
 ├── shared/                      # 跨项目元资源
-│   ├── agent-sync-call-protocol.md   # agent 间同步对话规则
+│   ├── agent-sync-call-protocol.md       # agent 间同步对话规则
 │   ├── external-resources.md.template
-│   ├── notion-sync-map.md.template   # （可选）外部 ID 映射
-│   ├── project-registry.json         # 项目清单（脚本统一从这里读）
+│   ├── external-sync-map.md.template     # （可选）外部 ID 映射 — Notion/Linear/Jira 等
+│   ├── project-registry.json             # 项目清单（脚本统一从这里读）
 │   ├── shared-components.md.template
-│   └── topics/                       # 跨项目知识沉淀（按需）
+│   └── topics/                           # 跨项目知识沉淀（按需）
 │
 ├── coordination/                # 多 agent 协调元层
 │   ├── active.md                # 当前在跑 agent 登记
@@ -57,7 +67,7 @@ pwsi-template/
 │   ├── query.py                 # SQLite FTS5 全文检索 + 结构化查询
 │   ├── generate_weekly_report.py
 │   ├── project_registry.py      # 项目清单读取
-│   ├── notion_sync.py           # 占位（建议通过 MCP 手动）
+│   ├── external_sync.py         # 占位（可选，建议通过 MCP 手动）
 │   ├── install_hooks.sh         # 把 git-hooks 软链到 .git/hooks
 │   ├── sync_tools.sh            # 顶层 tools/ 单向同步到各子项目
 │   └── git-hooks/
@@ -178,7 +188,7 @@ PWSI 包含一套实测过的多 agent 协作协议（v4），覆盖：
 
 ## 不是什么
 
-- **不是** Notion / Confluence / Jira 的替代 — 这些工具仍可作为"派生层"通过 MCP 同步
+- **不是** Notion / Confluence / Jira 的替代 — 这些工具可以**作为可选派生层**通过 MCP 同步，但 PWSI 不依赖它们；你完全可以不用任何外部协作平台
 - **不是** 全自动 AI 工作流编排器 — agent 仍按 owner 的指令工作，PWSI 只解决"context 在哪、状态在哪、谁动了什么"
 - **不是** zero-config 工具 — 第一次 setup 需要 30 分钟到 1 小时（改 AGENTS.md / 注册项目 / 装 hook）
 - **不是** 银弹 — 对单项目 / 单 agent 场景，本框架的协调开销大于收益

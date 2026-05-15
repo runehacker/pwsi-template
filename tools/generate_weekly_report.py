@@ -6,8 +6,9 @@
 三源：
   源 1：worklines/*.md 和 log.md 中本周时间范围内的"变更日志"H2/H3 条目  ← 本脚本扫
   源 2：worklines/*.md 关键里程碑表中日期落在本周的条目                   ← 本脚本扫
-  源 3：外部任务 DB（Notion / Linear / Jira）本周新建 / 完成 / 上周遗留  ← 本脚本不接 API，
-                                                                          仅输出"需 owner 核查"段
+  源 3（**可选**）：外部任务 DB（Notion / Linear / Jira / 任意你用的工具）  ← 本脚本不接 API，
+                                                                          仅输出"需 owner 核查"段；
+                                                                          不用外部工具的话整段可忽略
 
 项目清单来自 `shared/project-registry.json` 中 `include_in_weekly=True`。
 
@@ -194,7 +195,7 @@ def render_report(monday: date, sunday: date, projects_data: list, root_link_pre
     ]
     total_entries = sum(len(p["entries"]) + len(p["milestones"]) for p in projects_data)
     if total_entries == 0:
-        lines.append("_（本周无 worklines 变更日志条目 + 无里程碑命中。可能是假期周；或所有进展未落 PWSI；务必检查 Notion 任务 DB 是否有遗漏）_")
+        lines.append("_（本周无 worklines 变更日志条目 + 无里程碑命中。可能是假期周；或所有进展未落 PWSI；如有用外部任务 DB 务必核查是否有遗漏）_")
         lines.append("")
     else:
         for p in projects_data:
@@ -244,7 +245,7 @@ def render_report(monday: date, sunday: date, projects_data: list, root_link_pre
     lines.append("")
     lines.append("### 必须人工核查的三源对账")
     lines.append("")
-    lines.append(f"- [ ] **源 3 外部任务 DB**（Notion / Linear / Jira 等，ID 映射建议见 `shared/external-sync-map.md`）：")
+    lines.append(f"- [ ] **源 3 外部任务 DB**（**可选**，如果你用 Notion / Linear / Jira / 其他工具的话；不用的话本段可整段删除）。ID 映射建议见 `shared/external-sync-map.md`：")
     lines.append("  - [ ] 上周遗留任务（status ≠ 已完成）→ 必须纳入下周计划考量")
     lines.append("  - [ ] 本周新建任务")
     lines.append("  - [ ] 本周完成任务（completion_date 在本周）")
@@ -331,7 +332,7 @@ def main():
     print(f"  时间范围：{monday.isoformat()} — {sunday.isoformat()}")
     total = sum(len(p['entries']) + len(p['milestones']) for p in projects_data)
     print(f"  自动聚合：{total} 条本周条目（变更日志 + 里程碑）")
-    print(f"  下一步：owner 按 AGENTS.md 工作流 E 编辑 + 核查外部任务 DB（源 3）")
+    print(f"  下一步：owner 按 AGENTS.md 工作流 E 编辑（如用外部任务 DB 一并核查源 3）")
 
 
 if __name__ == "__main__":

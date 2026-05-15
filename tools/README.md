@@ -9,7 +9,7 @@ PWSI 自动化脚本目录。**纯 Python 标准库 + POSIX shell，无外部依
 | `query.py` | ✅ 可用 | SQLite FTS5 trigram 全文检索 + 结构化查询（按 status / priority / layer / project 过滤，按工作线/产出取上下文，索引到 `tools/.index.db`） |
 | `project_registry.py` | ✅ 可用 | 读取 `shared/project-registry.json`，为 health/render/query/sync/weekly 提供统一项目清单 |
 | `generate_weekly_report.py` | ✅ 可用 | 从 PWSI 本地真相源生成周报草稿，保留外部任务 DB 人工核查占位 |
-| `notion_sync.py` | 🔲 占位 | 外部系统同步建议通过 agent 的 MCP 工具手动调用，不写死脚本 |
+| `external_sync.py` | 🔲 占位 | **完全可选**。外部系统（Notion / Linear / Jira 等）同步建议通过 agent 的 MCP 工具手动调用，不写死脚本 |
 | `install_hooks.sh` | ✅ 可用 | 安装 git-hooks/ 下的 pre-commit / commit-msg / pre-push 钩子到顶层仓 |
 | `sync_tools.sh` | ✅ 可用 | 单向同步顶层 tools/ + .github/workflows 到各子项目仓 |
 

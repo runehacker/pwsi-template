@@ -1,7 +1,9 @@
-# 外部系统同步映射表（模板）
+# 外部系统同步映射表（模板，**可选**）
 
-> 把本模板复制成 `notion-sync-map.md`（或更通用的 `external-sync-map.md`），填上你的项目和工作线对应的外部系统 Page / Issue ID。
-> 本文件记录本地 PWSI 系统（slug）与外部系统（Notion / Linear / Jira / Asana / Trello 等）的 ID 映射。
+> **外部同步对 PWSI 完全可选**。本文件只在你需要把 PWSI 状态推送到外部协作工具（Notion / Linear / Jira / Asana / ClickUp / Trello / Monday 等）时才需要。
+> 不需要的话，直接删掉这个模板文件即可——PWSI 自闭环跑得通。
+>
+> 如果需要：把本模板复制成 `external-sync-map.md`（或按你的目标平台命名，例如 `linear-sync-map.md`），填上你的项目和工作线对应的外部系统 Page / Issue ID。
 > Agent 在同步本地变更到外部时，根据此表用 **slug 直接查到外部 Page / Issue ID**。
 
 ## 数据库 / 项目 ID

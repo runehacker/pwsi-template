@@ -70,7 +70,7 @@ def main():
     parser.add_argument("--include", choices=sorted(VALID_INCLUDES), default=None,
                         help="按 include_in_<x> 字段过滤；不指定则输出全部项目")
     parser.add_argument("--field", default="slug",
-                        help="输出字段（默认 slug；可选 path / display / status / notion_project_id 等）")
+                        help="输出字段（默认 slug；可选 path / display / status / external_project_id 等）")
     args = parser.parse_args()
     for p in load_projects(args.include):
         print(p.get(args.field, ""))

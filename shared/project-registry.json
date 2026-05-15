@@ -10,7 +10,7 @@
     "include_in_weekly": "tools/generate_weekly_report.py 是否聚合此项目的本周变更",
     "include_in_query": "tools/query.py 是否将此项目纳入 FTS5 索引",
     "include_in_sync": "tools/sync_tools.sh 是否把顶层 tools/ 单向同步到此项目子仓",
-    "external_project_id": "可选：对应外部系统（Notion / Linear / Jira 等）的 Project ID"
+    "external_project_id": "可选（外部同步本身可选）：对应外部系统（Notion / Linear / Jira / Asana / ClickUp / Trello / Monday 等任选）的 Project ID；不用外部工具的话留空或删字段"
   },
   "projects": [
     {
