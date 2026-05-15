@@ -1,0 +1,8 @@
+# ops/ 强敏感目录 — 默认排除所有内容，只保留 README + 本 .gitignore
+*
+!.gitignore
+!README.md
+
+# 如果某些子目录的部分文件想进 git（例如脚本骨架 / 配置模板），用反向 ignore 显式加回：
+# !connect/
+# !connect/tunnel-setup.sh.template

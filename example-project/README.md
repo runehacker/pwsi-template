@@ -11,6 +11,8 @@ example-project/
 ├── README.md                          # 本文件
 ├── tracker.md                         # 入口索引视图（含 AUTOGEN marker）
 ├── log.md                             # 项目级事件流
+│
+│   ── PWSI 元数据三层（管"索引 / 状态 / 知识"）──
 ├── worklines/
 │   ├── workline-alpha.md              # active, P0
 │   ├── workline-beta.md               # active, P1, deps_on alpha
@@ -21,18 +23,32 @@ example-project/
 │   ├── artifact-spec-v1.md            # 规范文档（来自 alpha）
 │   ├── artifact-prototype.md          # 原型（来自 alpha + beta）
 │   └── artifact-research-report.md    # 研究报告（来自 omega）
-└── topics/
-    └── topic-patterns-foo.md          # 跨产出可复用主题（演示二次创作素材）
+├── topics/
+│   └── topic-patterns-foo.md          # 跨产出可复用主题
+│
+│   ── 推荐辅助目录（管"真实交付物"）─────────────
+├── docs/                              # 文档归档（artifact.location 指向这里）
+│   └── README.md
+├── code-notes/                        # 代码笔记 / 工作流导出 / SQL 片段
+│   └── README.md
+├── deploy/                            # 部署中心（envs / compose / runbooks / postmortems）
+│   └── README.md
+└── ops/                               # 运维（secrets / dump，大部分 .gitignored）
+    ├── README.md
+    └── .gitignore                     # 示范：默认排除所有，只保留 README
+# 真实项目通常还会有：<repo-name>/ — 嵌套 git 子仓（源码）
 ```
 
 ## 这个示范演示了什么
 
 - **PWSI 三层职能**：过程（workline）/ 产出（artifact）/ 知识（topic）各管一段
+- **元数据 vs 实物**：三层管"索引 / 状态 / 知识"，辅助目录（docs / code-notes / deploy / ops）管"真实交付物"，通过 `artifact.location` 链接
 - **跨层引用**：`workline.related_artifacts` ↔ `artifact.related_worklines` 双向链
 - **依赖图**：`beta.deps_on: [alpha]` 在 tracker 中自动渲染成依赖图
 - **状态多样**：active / blocked / archived 三种状态同时存在
 - **只追加纪律**：worklines 的"变更日志"段用 H3 日期条目，带 agent 归因
 - **AUTOGEN marker**：tracker.md 用 HTML 注释 marker，render_tracker.py 只覆盖 marker 之间的内容
+- **断引用是 WARN 不是 ERROR**：artifact 的 `location` 指向 `docs/spec-v1.md` 等故意不存在的文件，演示 health_check 的容错行为
 
 ## 试一下
 

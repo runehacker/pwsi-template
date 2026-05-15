@@ -48,6 +48,58 @@
 
 ---
 
+## 推荐项目目录布局
+
+PWSI 三层（worklines / artifacts / topics）+ 一流（log）+ 一索引（tracker）是**元数据层**——记录"做了什么、产出在哪、知识是什么"。真实交付物（PDF / 代码仓 / 工作流导出 / 部署脚本 / 运维凭据等）建议放在以下**辅助目录**，与三层平级。`artifact.location` 字段指向这些目录里的实际文件。
+
+| 目录 | 用途 | 进 git? | 备注 |
+|------|------|:------:|------|
+| `<project>/worklines/` | PWSI 过程层 | ✓ | 元数据 |
+| `<project>/artifacts/` | PWSI 产出层 | ✓ | 元数据 |
+| `<project>/topics/` | PWSI 知识层 | ✓ | 元数据 |
+| `<project>/log.md` | 项目级事件流 | ✓ | 元数据 |
+| `<project>/tracker.md` | 入口视图（派生） | ✓ | 元数据 |
+| `<project>/docs/` | 文档归档（PDF / 规范 / 报告等"产出本体"） | ✓ 视体积 | `artifact.location` 常指向这里 |
+| `<project>/code-notes/` | 代码笔记 / 工作流导出（Dify yml / n8n / Zapier 等）/ SQL 片段 / 配置笔记 | ✓ | 不是源码仓，是面向 owner / agent 的可读笔记 |
+| `<project>/deploy/` | 部署中心（.env / compose / runbooks / postmortems） | 部分 ✓（secrets 走 .gitignore） | 红线 6 要求：所有部署相关产出必须落这里 |
+| `<project>/ops/` | 运维（secrets / DB dump / 连接工具 / 临时调试材料） | 大部分 .gitignored | 强敏感目录，常态化 .gitignore |
+| `<project>/<repo-name>/` | 嵌套 git 子仓库（实际源码仓，可多个） | 嵌套 .gitignore 排除整体 | 大多场景比 git submodule 更轻；详见下文 |
+
+**这些都是建议，不是强制**。如果你的项目根本没有部署需求 / 没有源代码 / 全是文档，对应目录可以不建。
+
+### 与 PWSI 三层的关系
+
+辅助目录管"实物"，PWSI 三层管"元数据 / 索引 / 知识沉淀"，两者通过 `artifact.location` 字段链接：
+
+- `docs/spec-v1.md` 这份 PDF → `artifacts/spec-v1.md` 元卡的 `location: docs/spec-v1.md`
+- `deploy/runbooks/prod-deploy-2026-05.md` 这份 runbook → `artifacts/deploy-prod-2026-05.md` 元卡索引
+- `code-notes/dify-exports/workflow-v1.0.15.yml` 这份导出 → `artifacts/dify-workflow-v1.0.15.md` 元卡索引
+- `ops/secrets/.env.prod` → **不进 git**，但 owner 知道路径；可在 artifact 元卡里只记 location 不附正文
+
+### 嵌套 git 子仓库
+
+适合的场景：项目下有一个或多个**独立托管**的代码仓（例如前端在 GitHub、后端在公司内部 GitLab），不想把它们的 commit history 合进 PWSI 顶层仓。
+
+做法：
+
+1. `<project>/<repo-name>/` 里 `git clone` 子仓
+2. `<project>/.gitignore` 加一行 `<repo-name>/`（或在嵌套 git 自己根目录加 `.gitignore` 排除自身）
+3. 子仓的源码与提交历史归子仓管，PWSI 顶层只通过 artifact 元卡的 `location` + `external_refs` 引用它
+
+不用 git submodule 的理由：submodule 的 commit pinning 与多远程协作摩擦大；嵌套 + .gitignore 在多数小团队场景下更轻。
+
+### 真相源 vs 真本体
+
+注意区分：
+
+- **真相源**（PWSI 元数据）：worklines / artifacts / topics / log — 必须 git 追踪
+- **真本体**（实物）：docs / code-notes / deploy / ops / 嵌套代码仓 — 视类型决定是否进 git
+- **派生视图**（tracker / 周报 / 外部 DB / .index.db）— 可重生成
+
+`artifact.location` 是"真相源指向真本体"的软引用——指向的文件不存在不阻塞 health_check（只 WARN），因为它可能是嵌套 git / 大 dump / 本地未同步等合理情形。
+
+---
+
 ## 多 Agent 协作纪律（v4）
 
 > 适用于 Claude Code / Codex CLI / Cursor / 任何在本仓工作的 AI agent。同时使用多个 agent 时，靠**协议**而非**分工**避免冲突。本节优先级与「行为红线」同级。

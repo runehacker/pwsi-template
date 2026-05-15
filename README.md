@@ -84,12 +84,27 @@ pwsi-template/
 │
 └── example-project/             # ★ 示范项目（来自本模板）
     ├── README.md                # 项目说明
-    ├── tracker.md               # 索引视图
+    ├── tracker.md               # 索引视图（派生）
     ├── log.md                   # 项目级事件流
+    │
+    │   ── PWSI 元数据三层 ─────────────────────────
     ├── worklines/               # 第 1 层：过程追踪
     ├── artifacts/               # 第 2 层：产出索引
-    └── topics/                  # 第 3 层：知识沉淀
+    ├── topics/                  # 第 3 层：知识沉淀
+    │
+    │   ── 推荐辅助目录（真实交付物的家）─────────
+    ├── docs/                    # 文档归档（PDF / 规范 / 报告等）
+    ├── code-notes/              # 代码笔记 / 工作流导出 / SQL 片段
+    ├── deploy/                  # 部署中心（.env / compose / runbooks / postmortems）
+    └── ops/                     # 运维（secrets / dump，大部分 .gitignored）
+    # 实际项目通常还会有：<repo-name>/ — 嵌套 git 子仓（源码）
 ```
+
+### 元数据 vs 真本体
+
+PWSI 三层（worklines / artifacts / topics）只管"元数据 / 索引 / 知识沉淀"。真实交付物（PDF / 代码 / 工作流导出 / 部署脚本 / 运维凭据）放在 **docs/ code-notes/ deploy/ ops/ + 嵌套代码仓** 这些**辅助目录**——它们与三层平级，通过 `artifact.location` 字段被元数据指向。
+
+详细布局建议与各目录用途见 [AGENTS.md «推荐项目目录布局»](AGENTS.md)。这些辅助目录都是**建议**，不强制——文档项目可以只有 docs/，纯代码项目可以只有嵌套代码仓 + deploy/，按需取舍。
 
 ## 快速开始
 

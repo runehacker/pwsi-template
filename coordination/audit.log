@@ -13,3 +13,4 @@
 
 2026-05-15 09:40 | agent:owner | type:write | files: <repo bootstrap> | summary: PWSI 模板首次提交（commit 1746964）
 2026-05-15 09:50 | agent:owner | type:write | files: README.md, AGENTS.md, tools/external_sync.py (rename), shared/external-sync-map.md.template (rename), 5 处文案调整 | summary: 强调外部同步（Notion / Linear / Jira 等）完全可选
+2026-05-15 10:10 | agent:owner | type:write | files: AGENTS.md, README.md, example-project/{README,tracker}.md, templates/tracker.md, example-project/{docs,code-notes,deploy,ops}/README.md, example-project/ops/.gitignore | summary: 新增"推荐项目目录布局"章节 + example-project 落地 docs/code-notes/deploy/ops 四个辅助目录

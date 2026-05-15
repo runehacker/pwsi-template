@@ -64,9 +64,13 @@ workline-alpha ── workline-beta
 | 找什么 | 去哪里 |
 |--------|--------|
 | 工作线详情（状态、下一步、变更日志） | `worklines/<slug>.md` |
-| 产出物索引 | `artifacts/` |
+| 产出物索引（元数据） | `artifacts/` |
 | 知识沉淀（写论文 / 专利时复用） | `topics/` |
 | 项目级事件流（跨工作线决策、范式变更） | `log.md` |
+| 文档归档（PDF / 规范 / 报告等"产出本体"） | `docs/` |
+| 代码笔记 / 工作流导出 / SQL 片段 | `code-notes/` |
+| 部署中心（envs / compose / runbooks / postmortems） | `deploy/` |
+| 运维（secrets / dump，大部分 .gitignored） | `ops/` |
 | 跨项目共用组件状态 | `../shared/shared-components.md` |
 
 ## 工作流
