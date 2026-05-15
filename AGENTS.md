@@ -88,6 +88,43 @@ PWSI 三层（worklines / artifacts / topics）+ 一流（log）+ 一索引（tr
 
 不用 git submodule 的理由：submodule 的 commit pinning 与多远程协作摩擦大；嵌套 + .gitignore 在多数小团队场景下更轻。
 
+### Monorepo vs Multi-repo（项目仓自治）
+
+PWSI 支持两种部署模式，**取决于"各项目是否独立 GitHub 托管"**：
+
+**模式 A · Monorepo**：所有项目在 PWSI 顶层一个 git 仓里。tools/ 只在顶层一份就够，子项目目录不需要自带 tools/。
+**模式 B · Multi-repo**：各项目（example-project / my-app / …）是**独立 GitHub 仓**，嵌套在 PWSI 顶层仓里（参考"嵌套 git 子仓库"段）。每个子项目仓内必须**自带 tools/ 副本**，否则子项目自己的 CI checkout 时看不到顶层 tools/。
+
+模式 B 的同步链：
+
+```
+pwsi-template/tools/  (SOT)
+       │
+       │  sync_tools.sh  单向，include_in_sync=true 的项目才同步
+       ▼
+example-project/tools/  (副本，由 sync_tools.sh 维护)
+my-app/tools/           (同上)
+```
+
+**双层 `.index.db`**：
+
+- **顶层 `tools/.index.db`**：owner 跨项目检索（query.py meta 模式扫所有项目，需要顶层 tools/ + 各项目目录都可见）
+- **子项目 `<proj>/tools/.index.db`**：子项目内开发者 cd 进去后本地检索（query.py single 模式只扫自己），CI 在子项目独立仓内跑 health_check 时也不需要 index 但有 tools/ 副本
+- 两份都 `.gitignored`，query.py 每次跑前自动检查 mtime 重建
+
+同步范围（`sync_tools.sh` 推这些到子项目，刻意不推 git-hooks / weekly_report / external_sync / install_hooks / sync_tools 本身——这些只在顶层用）：
+
+- `health_check.py` / `render_tracker.py` / `query.py` / `project_registry.py` / `README.md`
+- `.github/workflows/health-check.yml`
+
+**如何选模式**：
+
+- 1 个项目 + 个人用 → monorepo（简单）
+- 多个项目 + 私有仓 + 公司 CI/CD → multi-repo（各项目独立 commit 历史 + 独立访问权限 + 独立 CI）
+- 混合（部分公开部分私有）→ multi-repo
+
+example-project 在模板里**默认演示 multi-repo 布局**（自带 tools/ + 自带 workflows）。如果你用 monorepo 模式，把 example-project 的 tools/ 和 .github/ 删掉、改 registry 的 `include_in_sync: false` 即可。
+
 ### 真相源 vs 真本体
 
 注意区分：

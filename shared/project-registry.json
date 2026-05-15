@@ -21,7 +21,7 @@
       "include_in_health": true,
       "include_in_weekly": true,
       "include_in_query": true,
-      "include_in_sync": false,
+      "include_in_sync": true,
       "external_project_id": ""
     }
   ]

@@ -215,6 +215,18 @@ python3 tools/generate_weekly_report.py --stdout  # 周报草稿到 stdout
 
 详细约定与文件模板见 [AGENTS.md](AGENTS.md)。
 
+## 双层全文检索（SQLite FTS5）
+
+`tools/query.py` 用 SQLite FTS5 trigram 给所有真相源建本地全文索引。两种部署模式下索引落点不同：
+
+- **Monorepo** → 只在顶层一份 `tools/.index.db`，扫所有项目
+- **Multi-repo**（各子项目独立 GitHub 仓）→ 顶层一份 + 每个子项目自己一份 `<proj>/tools/.index.db`
+  - 顶层那份给 owner 跨项目检索
+  - 各子项目那份给子项目内开发者 / 子项目仓 CI 用
+  - 通过 `tools/sync_tools.sh` 把顶层 tools/ 单向同步到 `include_in_sync=true` 的子项目
+
+所有 `.index.db` 都 `.gitignored`，query.py 跑前自动按 markdown mtime 检查重建。详见 [AGENTS.md «Monorepo vs Multi-repo»](AGENTS.md)。
+
 ## 多 Agent 协作
 
 PWSI 包含一套实测过的多 agent 协作协议（v4），覆盖：

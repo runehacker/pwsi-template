@@ -33,11 +33,21 @@ example-project/
 │   └── README.md
 ├── deploy/                            # 部署中心（envs / compose / runbooks / postmortems）
 │   └── README.md
-└── ops/                               # 运维（secrets / dump，大部分 .gitignored）
-    ├── README.md
-    └── .gitignore                     # 示范：默认排除所有，只保留 README
+├── ops/                               # 运维（secrets / dump，大部分 .gitignored）
+│   ├── README.md
+│   └── .gitignore                     # 示范：默认排除所有，只保留 README
+│
+│   ── Multi-repo 子项目自治（演示用）─────────────
+├── .gitignore                         # 子项目自己的 .gitignore
+├── tools/                             # 顶层 tools/ 的副本，由 sync_tools.sh 维护
+│   ├── SYNC_NOTE.md                   # 解释这是副本、不要手改
+│   ├── health_check.py / render_tracker.py / query.py / project_registry.py
+│   └── README.md
+└── .github/workflows/health-check.yml # 子项目独立 CI（独立 GitHub 仓时启用）
 # 真实项目通常还会有：<repo-name>/ — 嵌套 git 子仓（源码）
 ```
+
+**为什么 example-project 自带 tools/ 和 .github/**：模板默认演示 **multi-repo 布局**（各项目是独立 GitHub 仓的场景）。如果你用 **monorepo 模式**（所有项目都在 pwsi-template 顶层一个 git 仓），可以直接删 example-project/tools/ 和 example-project/.github/，改 `shared/project-registry.json` 里 example-project 的 `include_in_sync` 为 `false`。详见 [AGENTS.md «Monorepo vs Multi-repo»](../AGENTS.md)。
 
 ## 这个示范演示了什么
 

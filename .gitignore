@@ -4,8 +4,9 @@
 # 真实使用时把 example-project 替换成你自己的项目目录，并按需把它们排除。
 
 # ─── 派生索引（可重建）────────────────────────────────────────
-tools/.index.db
-tools/__pycache__/
+# 覆盖顶层 tools/.index.db 以及各子项目 <proj>/tools/.index.db
+**/tools/.index.db
+**/tools/__pycache__/
 **/__pycache__/
 
 # ─── 同步调用 stream trace（结构化已落档到 dialogues *.md）───

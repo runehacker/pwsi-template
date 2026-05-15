@@ -4,6 +4,16 @@ PWSI 模板的变更记录。遵循 [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+### Added (后续)
+- Multi-repo 部署模式显式演示：example-project 现在自带 `tools/` 副本 + `.github/workflows/health-check.yml` + `.gitignore`，作为"独立 GitHub 仓子项目"布局参考
+- `example-project/tools/SYNC_NOTE.md`：解释 tools/ 是顶层副本、维护流程、双层 .index.db 机制
+- AGENTS.md 新增「Monorepo vs Multi-repo（项目仓自治）」段：双层 .index.db 设计 + sync_tools.sh 同步链 + 两种模式取舍
+- README.md 新增「双层全文检索（SQLite FTS5）」段：解释 query.py 在两种模式下的索引落点
+
+### Changed (后续)
+- `shared/project-registry.json`：example-project `include_in_sync: false → true`
+- `.gitignore`：`tools/.index.db` → `**/tools/.index.db` 以覆盖子项目副本
+
 ### Added
 - 推荐项目目录布局段（AGENTS.md + README.md）：`docs/` `code-notes/` `deploy/` `ops/` + 嵌套代码仓
 - example-project 落地 4 个辅助目录（docs / code-notes / deploy / ops），各含说明 README

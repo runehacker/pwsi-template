@@ -1,0 +1,14 @@
+# example-project 子项目仓的 .gitignore
+#
+# 派生索引（query.py 跑 single 模式时自动重建）
+tools/.index.db
+tools/__pycache__/
+**/__pycache__/
+
+# 系统
+.DS_Store
+**/.DS_Store
+
+# 环境变量
+.env
+.env.local
