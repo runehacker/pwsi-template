@@ -217,7 +217,7 @@ inquire 类型可简化为单段 `## 询问`。接手 agent 读后追加 `audit.
 
 - **本地派生视图**不一致 → 发现 agent 直接重生成，不进 `conflicts.md`
 - **外部派生**（Notion / Linear / Jira 等同步面）不一致 → 按「日常工作流 E」段「合法来源」核查后再同步；权限/来源不足 → `capability_decline` + 标 `⚠️ 同步失败` + owner 裁决
-- **真相源对真相源**不一致 → 进 `conflicts.md` 只追加，由 owner 裁决
+- **真相源对真相源**不一致 → 进 `conflicts.md` 严格只追加，由 owner 裁决：每条新冲突一个 H3 段；裁决后**在原 H3 下方追加 H4 `#### ... resolved` 段**（H3 本身不动）。`pre-push` hook 扫每个 H3，若下方没有 H4 resolved → 拦截 push。**任何 H3 永远不删不移**。
 
 ### 12. 真冲突 + race window 兜底
 
@@ -371,6 +371,11 @@ inquire 类型可简化为单段 `## 询问`。接手 agent 读后追加 `audit.
 ## 文件模板
 
 参见 `templates/` 目录的可直接拷贝模板。下面只列简化版用于速查。
+
+> **frontmatter 解析限制**：tools/ 内的脚本用纯 stdlib 实现，仅支持 YAML 子集——
+> 字符串 / 数字 / 布尔 / **inline list**（`[a, b, c]`）。
+> **不支持**多行 list 块（`-` 起手）、嵌套 dict、`|` `>` block scalar。
+> 写 frontmatter 时坚持 inline list 即可避免被脚本忽略。
 
 ### worklines/<slug>.md
 ```markdown

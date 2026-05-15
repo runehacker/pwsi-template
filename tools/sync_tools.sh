@@ -20,12 +20,13 @@ cd "$(dirname "$0")/.."   # → Project 顶层
 ROOT=$(pwd)
 
 # 项目清单从 shared/project-registry.json `include_in_sync=True` 读取。
+# 取 `path` 字段（不是 slug）——slug 是稳定 ID，path 是文件系统位置，两者可解耦。
 # 已收官项目（include_in_sync=false）自动不在此列。
 # 兼容 macOS 默认 bash 3.2（无 mapfile/readarray），用 while-read 循环代替。
 PROJECTS=()
 while IFS= read -r line; do
   [ -n "$line" ] && PROJECTS+=("$line")
-done < <(python3 tools/project_registry.py --include sync)
+done < <(python3 tools/project_registry.py --include sync --field path)
 if [ "${#PROJECTS[@]}" -eq 0 ]; then
   echo "  ⚠️  shared/project-registry.json 中无 include_in_sync=true 的项目，退出" >&2
   exit 1

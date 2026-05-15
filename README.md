@@ -33,6 +33,25 @@ PWSI 真相源是本地 markdown + git，**完全自闭环**。Notion / Linear /
 - 同时使用多个 agent（Claude Code + Codex CLI 等），需要协议防止互相覆盖
 - 偏好"文件即源、git 即版本控制"的工程化心智
 
+## PWSI Lite：只用三层 + tracker + health，跳过多 agent 协作
+
+如果你**单人单 agent**用，不需要多 agent 协调，可以走 Lite 模式——只保留 PWSI 的核心价值（三层结构 + tracker 视图 + health_check），跳过：
+
+- `coordination/`（active.md / handoff/ / conflicts.md / audit.log）— 多 agent 登记 / 留言 / 流水，单人无需
+- `tools/git-hooks/commit-msg` 的 `[claude]/[codex]/[owner]` 归因强制 — 改成自由 commit message
+- `tools/git-hooks/pre-push` 的 conflicts / active 校验 — 没有协作就没有冲突要校验
+- `shared/agent-sync-call-protocol.md` — agent 间同步对话规则，单 agent 用不到
+
+**Lite 模式 setup**：
+
+1. 删除 `coordination/`（或 .gitignore）
+2. `tools/install_hooks.sh` 只装 `pre-commit`（render_tracker + health_check），跳过 commit-msg / pre-push
+3. AGENTS.md 中「多 Agent 协作纪律 §1-§14」整段可删 / 标"未启用"
+
+**升级回完整版**很容易：把 coordination/ 重新建好、装全部 3 个 hook 即可——所有 PWSI 真相源都没动过。
+
+保留完整版与切到 Lite 的取舍：完整版是给"多 agent 在仓 / 多人协作 / 频繁切 agent"场景的；Lite 是给"个人 + 单 agent"场景的。中间情况按需挑组件。
+
 ## 顶层结构
 
 ```
@@ -136,8 +155,19 @@ cd my-project-hub
 ```bash
 # 方式 A：从 example-project 起手
 cp -r example-project my-app
-# 改 frontmatter project 字段
-sed -i '' 's/project: example-project/project: my-app/g' my-app/worklines/*.md my-app/artifacts/*.md my-app/topics/*.md
+
+# 改全部 frontmatter 中的 project: 字段（跨平台，不依赖 GNU/BSD sed 差异）
+python3 -c '
+import pathlib, re, sys
+old, new = "example-project", "my-app"
+root = pathlib.Path("my-app")
+for p in root.rglob("*.md"):
+    text = p.read_text(encoding="utf-8")
+    new_text = re.sub(rf"^(project:\s*){re.escape(old)}\s*$", rf"\1{new}", text, flags=re.MULTILINE)
+    if new_text != text:
+        p.write_text(new_text, encoding="utf-8")
+        print(f"  updated: {p}")
+'
 
 # 方式 B：从空白模板起手
 mkdir -p my-app/{worklines,artifacts,topics}
@@ -170,6 +200,10 @@ python3 tools/render_tracker.py --check  # tracker 是否最新
 python3 tools/query.py --stats           # 索引统计
 python3 tools/generate_weekly_report.py --stdout  # 周报草稿到 stdout
 ```
+
+**首跑预期输出**：`health_check.py` 在 example-project 上会报 **3 个 WARN**（`artifact.location` 指向 `docs/spec-v1.md` 等故意不存在的文件）+ **0 个 ERROR**。这是设计——演示 location 软引用容错（参见 example-project/docs/README.md 末段）。
+
+当你删掉 example-project 换成自己的项目后，这些 WARN 会自动消失。如果你想立刻让 example-project 全绿，可以 `touch example-project/docs/spec-v1.md example-project/docs/research-report-v3.pdf` 并 `mkdir example-project/src/prototype` 创建占位实物。
 
 ## PWSI 三层职能（速记）
 

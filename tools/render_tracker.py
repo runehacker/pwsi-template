@@ -31,7 +31,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from project_registry import load_slugs  # noqa: E402
+from project_registry import load_slugs, slug_to_path  # noqa: E402
 
 
 def detect_mode():
@@ -43,8 +43,10 @@ def detect_mode():
 
 def get_default_projects():
     """meta 模式下默认渲染的项目清单。
-    从 shared/project-registry.json `include_in_health=True` 过滤读取
-    （render_tracker 与 health_check 共用同一项目子集）。
+
+    render 与 health_check 当前共用同一项目子集（include_in_health=True）——
+    rationale：tracker 是 health 的入口视图，需要 health 的项目才有意义渲染。
+    若需要解耦（极少见场景），在 registry 加 include_in_tracker 字段即可。
     """
     return load_slugs("health")
 
@@ -283,7 +285,8 @@ def main():
         targets_dirs = [(ROOT.name, ROOT)]
     else:
         target_names = args if args else get_default_projects()
-        targets_dirs = [(name, ROOT / name) for name in target_names]
+        # 通过 registry 解析 slug → 实际目录（path 字段；缺省 fallback 到 slug）
+        targets_dirs = [(name, ROOT / slug_to_path(name)) for name in target_names]
 
     print(
         f"=== render_tracker.py ({'check' if check_only else 'write'} mode, {mode}) ==="

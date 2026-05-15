@@ -32,7 +32,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from project_registry import load_slugs  # noqa: E402
+from project_registry import load_slugs, slug_to_path  # noqa: E402
 
 DB_PATH = ROOT / "tools" / ".index.db"
 LAYERS = ["worklines", "artifacts", "topics"]
@@ -91,7 +91,7 @@ def collect_all_markdown():
     """遍历所有项目的 worklines/artifacts/topics + log.md，返回 (path, proj, layer, fm, body, mtime) 列表"""
     out = []
     for proj in PROJECTS:
-        proj_dir = ROOT if _MODE == "single" else (ROOT / proj)
+        proj_dir = ROOT if _MODE == "single" else (ROOT / slug_to_path(proj))
         if not proj_dir.is_dir():
             continue
         # 三层

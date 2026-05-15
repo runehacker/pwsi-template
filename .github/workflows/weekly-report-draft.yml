@@ -13,10 +13,22 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Generate weekly report draft
+        id: gen
         run: |
           # tools/generate_weekly_report.py
           # 项目清单来自 shared/project-registry.json `include_in_weekly=True`
           # 输出：weekly-reports/<年份>/drafts/weekXX_<MMDD>-<MMDD>.md
           # 限制：只产草稿。owner 按 AGENTS.md 工作流 E 编辑 + 核查外部任务 DB 后定稿
           python3 tools/generate_weekly_report.py
+          echo "drafts_path=$(ls weekly-reports/*/drafts/*.md 2>/dev/null | tail -1)" >> "$GITHUB_OUTPUT"
           ls -la weekly-reports/*/drafts/ 2>/dev/null | tail -10
+
+      # 把草稿作为 workflow artifact 上传，否则 job 结束后产物丢失。
+      # owner 从 Actions 页面下载、编辑、commit 到仓库。
+      - name: Upload draft as artifact
+        if: steps.gen.outputs.drafts_path != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: weekly-report-draft-${{ github.run_id }}
+          path: weekly-reports/*/drafts/*.md
+          retention-days: 30

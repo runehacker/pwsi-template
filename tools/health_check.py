@@ -26,7 +26,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from project_registry import load_slugs  # noqa: E402
+from project_registry import load_slugs, slug_to_path  # noqa: E402
 
 
 def detect_mode():
@@ -89,16 +89,23 @@ def parse_frontmatter(path: Path):
 # ─── 各类检查 ────────────────────────────────────────────────────
 
 
-def check_project(project: str, mode: str = "meta"):
-    """对单个项目做全部 5 类检查，返回问题清单。"""
+def check_project(project: str, mode: str = "meta", explicit: bool = False):
+    """对单个项目做全部 5 类检查，返回问题清单。
+
+    explicit=True 表示这是用户在命令行显式传入的 target；不存在时报 ERROR 而非静默跳过。
+    explicit=False（meta 模式默认遍历）时，目录不存在静默跳过（兼容 CI 在子项目仓内跑时其他项目目录不在的场景）。
+    """
     issues = []
     if mode == "single":
         # single 模式：ROOT 自己就是项目目录
         proj_dir = ROOT
     else:
-        proj_dir = ROOT / project
+        # meta 模式：通过 registry 把 slug 解析到实际 path（不直接 ROOT/slug）
+        proj_dir = ROOT / slug_to_path(project)
     if not proj_dir.is_dir():
-        # 项目目录不存在 → 静默跳过（meta 模式下，CI 在子项目仓内跑时其他项目目录不在）
+        if explicit:
+            return [("ERROR", f"显式传入的项目 '{project}' 目录不存在：{proj_dir}")]
+        # registry 中列出但目录不在 → 静默跳过
         return []
 
     worklines_dir = proj_dir / "worklines"
@@ -337,16 +344,25 @@ def check_coordination():
         except Exception:
             pass
 
-    # (3) conflicts.md 待裁决段
+    # (3) conflicts.md 未裁决条目（严格只追加：扫每个 H3，看下方有无 H4 resolved 跟随段）
     if conflicts_md.is_file():
         text = conflicts_md.read_text(encoding="utf-8")
-        m = re.search(r"## 待裁决\s*\n(.*?)(?=\n## |\n---|\Z)", text, re.DOTALL)
-        if m:
-            for line in re.findall(r"^### .+$", m.group(1), re.MULTILINE):
+        # 只扫"## 所有冲突"段（避开"## 条目格式"等说明段里的示例 H3）
+        m = re.search(
+            r"^## 所有冲突[^\n]*\n(.*?)(?=^## |\Z)", text, re.DOTALL | re.MULTILINE
+        )
+        section = m.group(1) if m else ""
+        h3_blocks = re.split(r"(?m)^### ", section)
+        for block in h3_blocks[1:]:  # h3_blocks[0] 是 H3 前的内容
+            header_line = block.split("\n", 1)[0]
+            has_resolved = re.search(
+                r"^####\s+.+resolved", block, re.MULTILINE
+            )
+            if not has_resolved:
                 issues.append(
                     (
                         "ERROR",
-                        f"[conflicts] 未决真相源冲突：{line.strip()}（必须由 owner 裁决后才能 push）",
+                        f"[conflicts] 未裁决真相源冲突：### {header_line.strip()}（H3 下方需追加 H4 resolved 段后才能 push）",
                     )
                 )
 
@@ -404,13 +420,14 @@ def check_coordination():
 
 def main():
     mode, default_targets = detect_mode()
-    targets = sys.argv[1:] if len(sys.argv) > 1 else default_targets
+    explicit_targets = sys.argv[1:]
+    targets = explicit_targets if explicit_targets else default_targets
     if mode == "single":
         print(f"  (single 模式：ROOT={ROOT.name} 即项目)")
     total_errors = 0
     total_warns = 0
     for project in targets:
-        issues = check_project(project, mode=mode)
+        issues = check_project(project, mode=mode, explicit=bool(explicit_targets))
         print(f"\n=== {project} ===")
         if not issues:
             print("  ✅ 健康")

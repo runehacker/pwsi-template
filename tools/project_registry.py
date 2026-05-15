@@ -65,6 +65,23 @@ def load_slugs(include_in=None):
     return [p["slug"] for p in load_projects(include_in)]
 
 
+def slug_to_path(slug):
+    """slug → 文件系统路径（registry `path` 字段；缺省 fall back 到 slug）。
+
+    registry 中 slug 与 path 解耦：slug 是稳定 ID，path 是当前目录位置。
+    脚本要遍历项目目录时**必须**用 path，不能直接用 slug 拼路径。
+    """
+    for p in load_projects():
+        if p.get("slug") == slug:
+            return p.get("path") or slug
+    return slug  # 未注册的 slug fallback
+
+
+def load_paths(include_in=None):
+    """快捷方法：返回 [path, ...]（按 include_in 过滤；与 load_slugs 一一对应）。"""
+    return [p.get("path") or p["slug"] for p in load_projects(include_in)]
+
+
 def main():
     parser = argparse.ArgumentParser(description="PWSI 项目注册表 CLI 读取")
     parser.add_argument("--include", choices=sorted(VALID_INCLUDES), default=None,

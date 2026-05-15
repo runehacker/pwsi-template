@@ -4,6 +4,9 @@
 > 异步协商见 [AGENTS.md §4 协商续行机制](../AGENTS.md)；本文档是**同步对话**补充。
 > 适用：Claude Code（`claude -p`）⇄ Codex CLI（`codex exec`）⇄ 其他 CLI agent（Cursor / Aider / opencode / Gemini CLI 等）。
 
+> ⚠️ **当前模板只保证非对称方向（claude → codex 同步可用，codex → claude 走异步 handoff）**。
+> §7 详述双层障碍（Codex sandbox 阻 child outbound network + OAuth 合规灰色区）。其他 CLI 组合（Cursor / Aider 等）按其各自 sandbox 与鉴权约束推测，需各自验证。
+
 ## 1. 何时用同步调用 vs 异步协商
 
 **判据两轴**：(a) 是否需要即时回复 (b) 是否撞已有锁。**撞锁永远走异步 inquire**（不能强行同步抢占）；非撞锁场景按即时性分流。
@@ -15,7 +18,9 @@
 | 离场前点名下一个 agent，但不催何时上 | 否 | 否 | **异步 handoff** + `active.md.next_agent`（AGENTS.md §6） |
 | 撞到对方锁着的文件，想协商能否分段并行 | **是** | 任意 | **异步 inquire handoff**（AGENTS.md §4） |
 
-## 2. 接口（双向对称）
+## 2. 接口（命令形态示例）
+
+> 下面给两个方向的命令模板，但**实际可用方向以 §7 实测为准**——claude→codex 同步已验证，codex→claude 同步因 sandbox + 凭据约束**不可用**，必须走异步 handoff。
 
 **调用 Codex**：
 ```bash

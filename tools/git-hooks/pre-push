@@ -40,23 +40,41 @@ if [ -n "$ACTIVE_BLOCK" ]; then
 fi
 echo "  ✓ active.md 无未撤登记"
 
-# ─── 2. conflicts.md 待裁决段 ─────────────────────────────
+# ─── 2. conflicts.md 未裁决冲突 ─────────────────────────────
+# 严格只追加纪律：H3 不删不移；裁决方式 = 在 H3 下方追加 H4 `resolved` 段。
+# 本 hook 只在「## 所有冲突」段内扫每个 H3，若下方没有 `#### ... resolved` 跟随段 → 视为未裁决，拦截 push。
 if [ -f coordination/conflicts.md ]; then
   OPEN_CONFLICT=$(awk '
-    /^## 待裁决/   { flag=1; next }
-    /^---/          { if (flag) flag=0 }
-    /^## /          { if (flag) flag=0 }
-    flag && /^### / { print }
+    function flush() {
+      if (cur != "" && !found_resolved) {
+        print cur
+      }
+      cur = ""; found_resolved = 0
+    }
+    # 只在"## 所有冲突"段内扫
+    /^## 所有冲突/ { in_section=1; next }
+    /^## / { if (in_section) { flush(); in_section=0 } }
+    !in_section { next }
+    /^### / {
+      flush()
+      cur = $0
+      next
+    }
+    /^#### .*resolved/ {
+      if (cur != "") found_resolved = 1
+      next
+    }
+    END { flush() }
   ' coordination/conflicts.md || true)
 
   if [ -n "$OPEN_CONFLICT" ]; then
-    echo "❌ pre-push: coordination/conflicts.md 有未关闭的真相源冲突" >&2
+    echo "❌ pre-push: coordination/conflicts.md 有未裁决的真相源冲突" >&2
     echo "$OPEN_CONFLICT" | sed 's/^/   /' >&2
-    echo "   规则：必须由 owner 裁决并关闭后才能 push（AGENTS.md §11）" >&2
+    echo "   规则：每条 H3 必须在下方追加 H4 \`#### ... resolved\` 段后才能 push（AGENTS.md §11）" >&2
     echo "   应急绕过: git push --no-verify" >&2
     exit 1
   fi
-  echo "  ✓ conflicts.md 无未决冲突"
+  echo "  ✓ conflicts.md 无未裁决冲突"
 fi
 
 echo "✅ pre-push 通过"

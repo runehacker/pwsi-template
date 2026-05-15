@@ -4,8 +4,7 @@ type: report          # report | code | workflow | spec | dataset | doc | paper 
 title: 产出标题
 project: example-project
 location: docs/path/to/file.pdf   # 软引用：文件实际位置（可能 .gitignored）
-external_refs:                     # 可选：外部链接
-  - https://example.com/...
+external_refs: [https://example.com/...]   # 可选；用 inline list 语法（tools/ 的 parser 不支持多行 list）
 created: 2026-05-15
 updated: 2026-05-15
 status: final          # draft | review | final | living | superseded

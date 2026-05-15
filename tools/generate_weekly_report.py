@@ -44,7 +44,7 @@ ENTRY_RE = re.compile(
 )
 
 # 关键里程碑表行
-# 例：| 生产 Dify 升级至 1.13.3 | 2026-05-08 | ✅ 完成 |
+# 例：| 示范里程碑 X | 2026-05-08 | ✅ 完成 |
 MILESTONE_RE = re.compile(
     r"^\|\s*(?P<name>[^|]+?)\s*\|\s*(?P<date>\d{4}-\d{2}-\d{2})\s*\|\s*(?P<status>[^|]+?)\s*\|\s*$",
     re.MULTILINE,
@@ -129,8 +129,18 @@ def extract_next_steps(text: str):
     return out
 
 
+def detect_mode():
+    """meta 模式：ROOT 下有项目子目录；single 模式：ROOT 自己就是项目（无 registry 也能跑）。"""
+    if (ROOT / "worklines").is_dir():
+        return "single"
+    return "meta"
+
+
 def collect_project(proj: dict, monday: date, sunday: date):
-    """收集单个项目的本周三类数据。返回 dict。"""
+    """收集单个项目的本周三类数据。返回 dict。
+
+    proj dict 至少含 slug / path / display；single 模式下由 main() 合成。
+    """
     proj_dir = ROOT / proj["path"]
     if not proj_dir.is_dir():
         return None
@@ -306,8 +316,17 @@ def main():
         fname = f"week{week_num:02d}_{monday.strftime('%m%d')}-{sunday.strftime('%m%d')}.md"
         out_path = ROOT / "weekly-reports" / str(monday.year) / "drafts" / fname
 
-    # 收集
-    projects = load_projects("weekly")
+    # 收集（meta 模式从 registry 读；single 模式合成单项目配置，不依赖 registry）
+    mode = detect_mode()
+    if mode == "single":
+        print(f"  (single 模式：ROOT={ROOT.name} 即项目，不读 project-registry.json)")
+        projects = [{
+            "slug": ROOT.name,
+            "path": ".",
+            "display": ROOT.name,
+        }]
+    else:
+        projects = load_projects("weekly")
     projects_data = []
     for p in projects:
         d = collect_project(p, monday, sunday)

@@ -14,3 +14,5 @@
 2026-05-15 09:40 | agent:owner | type:write | files: <repo bootstrap> | summary: PWSI 模板首次提交（commit 1746964）
 2026-05-15 09:50 | agent:owner | type:write | files: README.md, AGENTS.md, tools/external_sync.py (rename), shared/external-sync-map.md.template (rename), 5 处文案调整 | summary: 强调外部同步（Notion / Linear / Jira 等）完全可选
 2026-05-15 10:10 | agent:owner | type:write | files: AGENTS.md, README.md, example-project/{README,tracker}.md, templates/tracker.md, example-project/{docs,code-notes,deploy,ops}/README.md, example-project/ops/.gitignore | summary: 新增"推荐项目目录布局"章节 + example-project 落地 docs/code-notes/deploy/ops 四个辅助目录
+2026-05-15 10:10 | agent:claude | type:write | files: coordination/dialogues/2026-05-15-1010-claude-to-codex.md | summary: 同步调用 codex agent — pwsi-template 开源发布前评审
+2026-05-15 10:25 | agent:owner | type:write | files: 15 个文件 + CHANGELOG.md 新增 | summary: 接受 codex 评审的 5 个 P0 + 6 个 P1 + 3 个 P2，落地批判性修改（conflicts 严格只追加 + sync-call 非对称声明 + registry path 解耦 + weekly single 模式 + 脱敏漏网修复 + 跨平台 sed + 预期 WARN 标注 + workflow artifact + external-sync 真相源 + 过期注释 + inline list + PWSI Lite 路径 + CHANGELOG）
