@@ -10,6 +10,11 @@ on:
       - "**/log.md"
       - "**/tracker.md"
       - "tools/**"
+      # 改 registry / 协议主文档 / workflow 自身都应触发 CI 验证
+      - "shared/project-registry.json"
+      - "AGENTS.md"
+      - "CLAUDE.md"
+      - ".github/workflows/**"
   pull_request:
     branches: [main]
   workflow_dispatch:

@@ -4,6 +4,27 @@ PWSI 模板的变更记录。遵循 [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+### Added (codex 第 2 轮评审落地)
+- `tools/query.py --workline <slug> --full`：默认输出定位器；`--full` 加上工作线「当前状态」+「下一步」段 + 各 artifact 标题 / 摘要——给二次创作 query 闭环用
+- `tools/generate_weekly_report.py` 扫 `tracker.md`「项目级里程碑」表（AGENTS.md §F 三源核对要求的"跨工作线里程碑"）
+- `coordination/handoff/2026-05-15-0930-claude-to-codex-inquire.md` demo handoff 示例
+- `shared/topics/cross-project-pattern-foo.md` 跨项目 topic 示例
+- `templates/skill.md` Agent skill 定义模板（可选用 Claude Code / Codex / Cursor 等）
+- AGENTS.md 新增「Agent Skills（可选）」段
+- AGENTS.md §13a「哪些纪律是自动强制的，哪些靠 agent 自律」明确列表（4 项自动 + 4 项自律）
+- `example-project/tools/SYNC_NOTE.md` 「子项目副本缺以下脚本」差异表 + 「子项目仓的 git-hooks 策略」段
+
+### Changed (codex 第 2 轮评审落地)
+- `tools/health_check.py`：registry 启用项目但目录不存在从静默跳过改为 WARN
+- `tools/generate_weekly_report.py`：缺目录改为 stderr WARN（不静默漏聚合）
+- `.github/workflows/health-check.yml` paths 加 `shared/project-registry.json` / `AGENTS.md` / `CLAUDE.md` / `.github/workflows/**`
+- `tools/generate_weekly_report.py` strftime `%-m` → 手动 `monday.month` 拼接（Windows Python 兼容）
+- `tools/sync_tools.sh` 注释 "同步到 3 个子项目仓库" → "include_in_sync=true 的子项目"
+- `example-project/README.md` `sed -i ''` macOS-only → cross-platform python3 + 加 `--full` 示例输出段
+- `example-project/tools/SYNC_NOTE.md` 「Monorepo 默认演示」修正为「Multi-repo 默认演示」
+- `templates/README.md` 模板表加 skill.md 行
+- `README.md` owner 改名说明从三处改名扩为四处（补 `tools/git-hooks/pre-commit` 归因正则）
+
 ### Added (后续)
 - Multi-repo 部署模式显式演示：example-project 现在自带 `tools/` 副本 + `.github/workflows/health-check.yml` + `.gitignore`，作为"独立 GitHub 仓子项目"布局参考
 - `example-project/tools/SYNC_NOTE.md`：解释 tools/ 是顶层副本、维护流程、双层 .index.db 机制

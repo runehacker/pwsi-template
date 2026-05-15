@@ -9,6 +9,7 @@ PWSI 文件空白模板。直接拷贝到对应位置后改 frontmatter。
 | `topic.md` | `<project>/topics/<slug>.md` | 知识沉淀（按需创建，实战驱动） |
 | `tracker.md` | `<project>/tracker.md` | 项目入口视图 |
 | `log.md` | `<project>/log.md` | 项目级事件流 |
+| `skill.md` | `.skill/<name>/SKILL.md`（Claude Code）等 | Agent skill 定义（可选） |
 
 ## 新建工作线（最常用）
 

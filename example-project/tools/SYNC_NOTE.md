@@ -6,7 +6,7 @@
 
 PWSI 模板支持两种部署模式：
 
-### 模式 A · Monorepo（pwsi-template 默认演示）
+### 模式 A · Monorepo
 
 所有项目放在同一个 git 仓内：
 
@@ -19,7 +19,7 @@ pwsi-template/                ← 单一 git 仓
 
 这种模式下子项目**不需要**自带 tools/——顶层一份就够。
 
-### 模式 B · Multi-repo（更常见的真实场景）
+### 模式 B · Multi-repo（**pwsi-template 默认演示此模式**）
 
 各项目独立 GitHub 仓托管：
 
@@ -45,7 +45,7 @@ pwsi-template/                ← 顶层 meta 仓（这一份）
 
 ## 同步范围
 
-`sync_tools.sh` 复制以下文件（不复制 git-hooks / install_hooks / sync_tools / external_sync / weekly_report——这些只在顶层用）：
+`sync_tools.sh` 复制以下文件：
 
 - `health_check.py`
 - `render_tracker.py`
@@ -54,6 +54,33 @@ pwsi-template/                ← 顶层 meta 仓（这一份）
 - `README.md`
 
 以及 `.github/workflows/health-check.yml`。
+
+**子项目副本缺以下脚本**（设计如此，不是 bug）：
+
+| 缺失脚本 | 为什么 | 子项目要用怎么办 |
+|----------|--------|------------------|
+| `generate_weekly_report.py` | 周报默认是 owner 跨项目聚合，meta 模式跑 | 真有子仓级周报需要时手动 `cp` 顶层副本过来 |
+| `external_sync.py` | 外部同步建议通过 MCP 手动，不写脚本 | 同上 |
+| `git-hooks/` + `install_hooks.sh` | 子项目仓不装本地 hooks——靠 CI workflow 兜底（见下） | 同上 |
+| `sync_tools.sh` | 单向同步是顶层职责，子仓不该反向 push | n/a |
+
+## 子项目仓的 git-hooks 策略
+
+**默认：子项目仓不装 hooks**。理由：
+
+1. 子项目仓的 commit 已被 `.github/workflows/health-check.yml`（本目录同步过来的 CI）在 push 时校验
+2. 多 agent 协作纪律（`coordination/` 相关）只在顶层 meta 仓有意义——子项目仓没有 active.md / conflicts.md 要校验
+3. 强装 hooks 会让子项目仓本地 commit 慢、对协议外贡献者不友好
+
+**如果**你的子项目仓也想要本地 hooks（例如 owner 自己 commit 时立即看到 render_tracker / health_check 反馈）：
+
+```bash
+# 在子项目仓内手动安装（从顶层复制脚本）
+cp ../tools/install_hooks.sh tools/
+cp -r ../tools/git-hooks tools/
+bash tools/install_hooks.sh
+# 注意：commit-msg 钩子的 [claude]/[codex]/[owner] 白名单可能与子项目协作风格不符，按需删
+```
 
 ## 双层 .index.db
 

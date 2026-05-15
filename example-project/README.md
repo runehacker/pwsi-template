@@ -74,12 +74,44 @@ python3 tools/health_check.py example-project
 
 # 全文检索
 python3 tools/query.py "示范"
-python3 tools/query.py --workline workline-alpha
+python3 tools/query.py --workline workline-alpha          # 定位器输出
+python3 tools/query.py --workline workline-alpha --full   # 加正文段 + artifact 摘要（二次创作用）
 python3 tools/query.py --ready
 
 # 周报草稿（需要真实日期落在本周才有内容）
 python3 tools/generate_weekly_report.py --stdout
 ```
+
+### `--full` 示例输出
+
+`python3 tools/query.py --workline workline-alpha --full` 会输出类似：
+
+```
+📍 工作线：workline-alpha（example-project）
+   status=active priority=P0 updated=2026-05-15
+   文件：example-project/worklines/workline-alpha.md
+
+── 当前状态 ─────────────────
+   核心系统 v1 的规范文档已通过内部评审，正在开发原型。原型预计本周完成
+   第一个跑通的 end-to-end demo……
+
+── 下一步 ───────────────────
+   - [ ] 完成原型的 API 层（含 3 个核心 endpoint）— 本周内
+   - [ ] 写第一份 e2e 测试用例集……
+
+📦 关联产出（artifacts）：
+   • artifact-spec-v1 [final]  (example-project/artifacts/artifact-spec-v1.md)
+       title: 核心系统 v1 规范文档
+       核心系统 v1 的规范文档。涵盖数据模型、REST API 契约……
+   • artifact-prototype [living]  (example-project/artifacts/artifact-prototype.md)
+       title: 核心系统 v1 原型（API + 内部管理面）
+       按 artifact-spec-v1 实现的核心系统 v1 原型……
+
+💡 关联知识（topics）：
+   • topic-patterns-foo  (example-project/topics/topic-patterns-foo.md)
+```
+
+这是**二次创作 query 闭环**的核心：agent 一次拿到工作线现状 + 关联产出摘要 + 关联知识入口，可以直接起手写论文 / 报告 / PRD 草稿，不用再读 5 份原始文件。
 
 ## 改成自己的项目
 
@@ -87,8 +119,16 @@ python3 tools/generate_weekly_report.py --stdout
 # 1. 拷贝目录
 cp -r example-project my-app
 
-# 2. 改 frontmatter 中的 project 字段
-find my-app -name "*.md" -exec sed -i '' 's/project: example-project/project: my-app/g' {} \;
+# 2. 改 frontmatter 中的 project 字段（跨平台 python3，不依赖 sed BSD/GNU 方言）
+python3 -c '
+import pathlib, re
+old, new = "example-project", "my-app"
+for p in pathlib.Path("my-app").rglob("*.md"):
+    text = p.read_text(encoding="utf-8")
+    new_text = re.sub(rf"^(project:\s*){re.escape(old)}\s*$", rf"\1{new}", text, flags=re.MULTILINE)
+    if new_text != text:
+        p.write_text(new_text, encoding="utf-8")
+'
 
 # 3. 在 shared/project-registry.json 中注册 my-app
 

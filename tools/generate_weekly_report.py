@@ -137,12 +137,19 @@ def detect_mode():
 
 
 def collect_project(proj: dict, monday: date, sunday: date):
-    """收集单个项目的本周三类数据。返回 dict。
+    """收集单个项目的本周三类数据。返回 dict 或 None。
 
     proj dict 至少含 slug / path / display；single 模式下由 main() 合成。
+
+    返回 None 时调用方应警告——意味着 registry 启用了此项目但目录不存在，
+    周报草稿会漏掉这个项目的本周变更。
     """
     proj_dir = ROOT / proj["path"]
     if not proj_dir.is_dir():
+        print(
+            f"  ⚠️  跳过 [{proj['slug']}]：registry 启用了此项目但目录不存在 ({proj_dir.relative_to(ROOT) if proj_dir.is_relative_to(ROOT) else proj_dir})",
+            file=sys.stderr,
+        )
         return None
 
     entries = []        # [(date, source_file, workline_slug, title), ...]
@@ -178,6 +185,20 @@ def collect_project(proj: dict, monday: date, sunday: date):
         for d, title in extract_entries(body, monday, sunday):
             entries.append((d, log_p.relative_to(ROOT), "log", title))
 
+    # 扫 tracker.md「项目级里程碑」表（跨工作线的里程碑，AGENTS.md §F 三源核对要求）
+    tracker_p = proj_dir / "tracker.md"
+    if tracker_p.is_file():
+        text = tracker_p.read_text(encoding="utf-8")
+        # 抓「项目级里程碑」段（到下一个 ## 段为止）
+        tm = re.search(
+            r"^## 项目级里程碑[^\n]*\n(.*?)(?=^## |\Z)",
+            text,
+            re.DOTALL | re.MULTILINE,
+        )
+        if tm:
+            for d, name, ms_status in extract_milestones(tm.group(1), monday, sunday):
+                milestones.append((d, "tracker:项目级", name, ms_status))
+
     entries.sort(key=lambda x: (x[0], x[2]))
     milestones.sort(key=lambda x: (x[0], x[1]))
     return {
@@ -192,7 +213,12 @@ def collect_project(proj: dict, monday: date, sunday: date):
 def render_report(monday: date, sunday: date, projects_data: list, root_link_prefix: str = ""):
     """渲染三段式周报草稿 markdown。"""
     week_num = monday.isocalendar()[1]
-    title = f"# 工作周报草稿（第{week_num}周：{monday.strftime('%Y.%-m.%-d')} — {sunday.strftime('%Y.%-m.%-d')}）"
+    # 手动格式化避免 strftime %-m / %-d 在 Windows Python 不兼容
+    title = (
+        f"# 工作周报草稿（第{week_num}周："
+        f"{monday.year}.{monday.month}.{monday.day} — "
+        f"{sunday.year}.{sunday.month}.{sunday.day}）"
+    )
     lines = [
         title,
         "",

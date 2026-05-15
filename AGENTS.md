@@ -270,6 +270,28 @@ inquire 类型可简化为单段 `## 询问`。接手 agent 读后追加 `audit.
 | `tools/git-hooks/`（pre-commit / commit-msg / pre-push） | 自动校验；用 `bash tools/install_hooks.sh` 安装到顶层 `project-meta` 仓 |
 | `tools/health_check.py` 扩展（active 僵尸 / 持锁>60 分钟 / conflicts 未决 / audit 与 git log 对账 / 待补录块未消化） | `check_coordination()` 函数 + 集成到 main，meta 模式跑 |
 
+#### 13a. 哪些纪律是自动强制的，哪些靠 agent 自律
+
+**自动强制（脚本拦截）**：
+
+- 只追加层条目缺 agent 归因（pre-commit 拦）
+- commit message 缺 `[claude]/[codex]/[owner]` 前缀（commit-msg 拦）
+- active.md 未撤登记 push（pre-push 拦）
+- conflicts.md 有未裁决 H3（pre-push + health_check 拦）
+- 派生视图（tracker）未渲染（pre-commit 自动渲染 + CI --check 验）
+- 时效性 / 孤儿 / 断引用（health_check WARN / ERROR）
+
+**靠 agent 自律（脚本不强制）**：
+
+- §3 代码 / 配置写 `target_range_planned/actual`——schema 校验复杂度高，定位为软约定
+- §4 inquire handoff 必须被 ack——校验未 ack 假阳性多（agent 可能正在多文件操作中），定位为 agent 主动遵守
+- §7 deferred 块的下一 agent 补录——主流程是 agent 自己 append `(deferred:)` 到 audit.log，health_check 已扫；如果 agent 把 deferred 写到 chat / dialogue 而不是 audit.log，那本来就是协议外用法
+- 只追加层的"改写/删除历史条目"——pre-commit 不检测，靠 code review + git history blame 兜底（假阳性场景：reformat / 重命名）
+
+**为什么不全部脚本强制**：
+
+强制更多 = 更多假阳性 = agent 与 owner 都疲劳。当前选择"高确定性约束 + 关键时点拦截"，把模糊语义留给 agent 自律 + owner 偶尔 code review。如果某项软约定反复出问题，再考虑加自动化校验。
+
 ### 14. Agent 间反向同步对话（v1.1，**非对称**）
 
 完整规则见 [shared/agent-sync-call-protocol.md](shared/agent-sync-call-protocol.md)。本节定义同步对话能力的方向边界。
@@ -495,6 +517,19 @@ last_synthesized: 2026-05-15
 ```
 
 ---
+
+## Agent Skills（可选）
+
+如果你用的 agent CLI 支持 skill 机制（Claude Code 的 `.skill/` / Codex 的 `~/.codex/skills/` / Cursor 的 rules 等），可以把 PWSI 的常用工作流封装成 skill 让 agent 自动触发。
+
+模板提供 `templates/skill.md` 作为起手模板。常见 skill 拆分（按你需要建）：
+
+- **work-tracking**：识别 "进展" / "工作线" / "下一步" 类 owner 输入 → 调度到 worklines/<slug>.md 更新
+- **weekly-report**：识别 "周报" / "本周" / "上周" → 跑 `generate_weekly_report.py` + 三源核对
+- **二次创作 query**：识别 "基于 X 写论文 / 报告 Y" → 跑 `tools/query.py --workline <slug> --full` 拿全上下文
+- **external-sync**：识别 "同步到 Notion / Linear / Jira" → 通过对应 MCP 工具手动同步
+
+skill 不是 PWSI 必需——AGENTS.md / coordination / 三层结构都可以脱离 skill 单独工作。
 
 ## 周报及其他低频操作
 

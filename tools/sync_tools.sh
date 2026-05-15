@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# sync_tools.sh — 把顶层 tools/ + .github/workflows 同步到 3 个子项目仓库
+# sync_tools.sh — 把顶层 tools/ + .github/workflows 同步到 include_in_sync=true 的子项目仓库
 #
 # 在 Project 顶层运行：
 #   bash tools/sync_tools.sh

@@ -140,13 +140,25 @@ cd my-project-hub
 
 ### 3. 决定 owner 名
 
-模板里 commit / audit 用 `owner` 标识所有者（区分于 `claude` / `codex` 等 agent）。若你想用自己的名字（例如 `kevin`），在以下三处对齐：
+模板里 commit / audit 用 `owner` 标识所有者（区分于 `claude` / `codex` 等 agent）。若你想用自己的名字（例如 `kevin`），在以下**四处**对齐：
 
 - `AGENTS.md` §9 归因纪律
 - `tools/git-hooks/commit-msg` 中的白名单（`[claude]` / `[codex]` / `[owner]`）
+- `tools/git-hooks/pre-commit` 中的归因正则 `agent:(claude|codex|owner)`
 - `tools/health_check.py` `check_coordination()` 中 audit 解析的 agent 名
 
-`grep -rn 'owner' tools/ AGENTS.md` 一次性替换即可。
+```bash
+# 一次性全局替换
+grep -rl '\bowner\b' tools/ AGENTS.md | xargs python3 -c '
+import pathlib, re, sys
+for p in [pathlib.Path(x) for x in sys.argv[1:]]:
+    text = p.read_text(encoding="utf-8")
+    new = re.sub(r"\bowner\b", "kevin", text)
+    if new != text:
+        p.write_text(new, encoding="utf-8")
+        print(f"updated: {p}")
+'
+```
 
 ### 4. 第一个项目
 

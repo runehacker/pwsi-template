@@ -92,8 +92,10 @@ def parse_frontmatter(path: Path):
 def check_project(project: str, mode: str = "meta", explicit: bool = False):
     """对单个项目做全部 5 类检查，返回问题清单。
 
-    explicit=True 表示这是用户在命令行显式传入的 target；不存在时报 ERROR 而非静默跳过。
-    explicit=False（meta 模式默认遍历）时，目录不存在静默跳过（兼容 CI 在子项目仓内跑时其他项目目录不在的场景）。
+    explicit=True 表示这是用户在命令行显式传入的 target；不存在时报 ERROR。
+    explicit=False（meta 模式默认遍历）时：
+      - registry 里 include_in_health=true 但目录不在 → WARN（一致性提醒）
+      - 这个 WARN 不阻塞 CI，因为 monorepo 局部 clone / 部分项目尚未落地等场景合法
     """
     issues = []
     if mode == "single":
@@ -105,8 +107,13 @@ def check_project(project: str, mode: str = "meta", explicit: bool = False):
     if not proj_dir.is_dir():
         if explicit:
             return [("ERROR", f"显式传入的项目 '{project}' 目录不存在：{proj_dir}")]
-        # registry 中列出但目录不在 → 静默跳过
-        return []
+        return [
+            (
+                "WARN",
+                f"[{project}] registry 启用了此项目但目录不存在：{proj_dir.relative_to(ROOT) if proj_dir.is_relative_to(ROOT) else proj_dir}"
+                "（若是 monorepo 局部 clone 可忽略；否则检查 project-registry.json 与目录是否一致）",
+            )
+        ]
 
     worklines_dir = proj_dir / "worklines"
     artifacts_dir = proj_dir / "artifacts"
