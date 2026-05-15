@@ -1,0 +1,22 @@
+name: Weekly Report Draft
+
+# 周日 UTC 16:00 = 北京时间周一 00:00（修改 cron 表达式以匹配你的时区）
+on:
+  schedule:
+    - cron: "0 16 * * 0"
+  workflow_dispatch:
+
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate weekly report draft
+        run: |
+          # tools/generate_weekly_report.py
+          # 项目清单来自 shared/project-registry.json `include_in_weekly=True`
+          # 输出：weekly-reports/<年份>/drafts/weekXX_<MMDD>-<MMDD>.md
+          # 限制：只产草稿。owner 按 AGENTS.md 工作流 E 编辑 + 核查外部任务 DB 后定稿
+          python3 tools/generate_weekly_report.py
+          ls -la weekly-reports/*/drafts/ 2>/dev/null | tail -10

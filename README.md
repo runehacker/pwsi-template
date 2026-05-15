@@ -1,0 +1,192 @@
+# PWSI Template
+
+> **Project Wiki with Structured Index** — 单人 / 小团队跨项目工程数字化协作框架。
+> 适合并行管理多个长周期项目、且重度使用 AI agent（Claude Code / Codex / Cursor / Aider 等）的场景。
+
+## 是什么
+
+PWSI 是一套基于 Markdown + git 的项目知识管理与多 agent 协作协议，由真实场景（多个并行 AI 项目 / 多 agent 同时在仓工作 / 周报与外部任务 DB 同步压力）沉淀而来。核心主张：
+
+1. **Markdown 是真相源** — frontmatter 提供结构、正文提供叙事。
+2. **写入期编译 > 查询期检索** — artifacts / topics 是在创作过程中沉淀回写的已编译资产，不靠运行时查询拼接。
+3. **派生层只服务快查询** — `tracker.md` / `tools/.index.db` / 周报都是视图，可重生成。
+4. **复用现有协议** — AGENTS.md / Skills / GitHub Actions，不发明新格式。
+5. **垂直分工** — 每层只解决一个问题（过程 / 产出 / 知识 / 事件流 / 索引）。
+
+详细架构与日常工作流见 [AGENTS.md](AGENTS.md)。
+
+## 谁适合用
+
+- 并行运行 3+ 长周期项目，跨项目 context 切换成本高
+- 频繁产出文档 / 代码 / 报告，但不想被 Notion / Confluence / Jira 框死
+- 重度使用 AI agent，希望 agent 跨 session 之间保持 context 连续
+- 同时使用多个 agent（Claude Code + Codex CLI 等），需要协议防止互相覆盖
+- 偏好"文件即源、git 即版本控制"的工程化心智
+
+## 顶层结构
+
+```
+pwsi-template/
+├── AGENTS.md                    # 主指引（PWSI 架构 + 红线 + 工作流 + 多 agent 协作协议）
+├── CLAUDE.md → AGENTS.md        # symlink，向后兼容
+├── README.md                    # 本文件
+├── LICENSE                      # MIT
+├── .gitignore
+├── .github/workflows/           # GitHub Actions（health-check / weekly-report-draft）
+│
+├── shared/                      # 跨项目元资源
+│   ├── agent-sync-call-protocol.md   # agent 间同步对话规则
+│   ├── external-resources.md.template
+│   ├── notion-sync-map.md.template   # （可选）外部 ID 映射
+│   ├── project-registry.json         # 项目清单（脚本统一从这里读）
+│   ├── shared-components.md.template
+│   └── topics/                       # 跨项目知识沉淀（按需）
+│
+├── coordination/                # 多 agent 协调元层
+│   ├── active.md                # 当前在跑 agent 登记
+│   ├── audit.log                # 全流水（只追加）
+│   ├── conflicts.md             # 真相源冲突（只追加，owner 裁决）
+│   ├── handoff/                 # agent 间留言
+│   └── dialogues/               # 同步对话留档
+│
+├── weekly-reports/              # 周报（按年组织，例如 2026/）
+│
+├── tools/                       # 自动化脚本（纯 Python 标准库，无外部依赖）
+│   ├── health_check.py          # 5 类健康检查 + coordination 协作纪律检查
+│   ├── render_tracker.py        # 从 worklines frontmatter 渲染 tracker.md
+│   ├── query.py                 # SQLite FTS5 全文检索 + 结构化查询
+│   ├── generate_weekly_report.py
+│   ├── project_registry.py      # 项目清单读取
+│   ├── notion_sync.py           # 占位（建议通过 MCP 手动）
+│   ├── install_hooks.sh         # 把 git-hooks 软链到 .git/hooks
+│   ├── sync_tools.sh            # 顶层 tools/ 单向同步到各子项目
+│   └── git-hooks/
+│       ├── pre-commit           # render tracker + health_check + 归因校验
+│       ├── commit-msg           # 强制 [claude]/[codex]/[owner] 前缀
+│       └── pre-push             # active.md 离场 + conflicts.md 待裁决校验
+│
+├── templates/                   # PWSI 空白模板
+│   ├── workline.md
+│   ├── artifact.md
+│   ├── topic.md
+│   ├── tracker.md
+│   └── log.md
+│
+└── example-project/             # ★ 示范项目（来自本模板）
+    ├── README.md                # 项目说明
+    ├── tracker.md               # 索引视图
+    ├── log.md                   # 项目级事件流
+    ├── worklines/               # 第 1 层：过程追踪
+    ├── artifacts/               # 第 2 层：产出索引
+    └── topics/                  # 第 3 层：知识沉淀
+```
+
+## 快速开始
+
+### 1. 克隆并改名
+
+```bash
+git clone <this-repo> my-project-hub
+cd my-project-hub
+```
+
+### 2. 个性化 AGENTS.md
+
+编辑 [AGENTS.md](AGENTS.md) 顶部"你是谁"和"项目全景"两段，把模板占位换成你自己的内容。其余协议主体可保留。
+
+### 3. 决定 owner 名
+
+模板里 commit / audit 用 `owner` 标识所有者（区分于 `claude` / `codex` 等 agent）。若你想用自己的名字（例如 `kevin`），在以下三处对齐：
+
+- `AGENTS.md` §9 归因纪律
+- `tools/git-hooks/commit-msg` 中的白名单（`[claude]` / `[codex]` / `[owner]`）
+- `tools/health_check.py` `check_coordination()` 中 audit 解析的 agent 名
+
+`grep -rn 'owner' tools/ AGENTS.md` 一次性替换即可。
+
+### 4. 第一个项目
+
+把 `example-project/` 复制成你真实项目目录（例如 `my-app/`），或者从 `templates/` 拷模板新建：
+
+```bash
+# 方式 A：从 example-project 起手
+cp -r example-project my-app
+# 改 frontmatter project 字段
+sed -i '' 's/project: example-project/project: my-app/g' my-app/worklines/*.md my-app/artifacts/*.md my-app/topics/*.md
+
+# 方式 B：从空白模板起手
+mkdir -p my-app/{worklines,artifacts,topics}
+cp templates/tracker.md my-app/tracker.md
+cp templates/log.md my-app/log.md
+# 然后从 templates/workline.md 起手写第一条 worklines/<slug>.md
+```
+
+### 5. 注册项目
+
+编辑 `shared/project-registry.json`，把你的项目 slug 加进 `projects` 数组。这是脚本的项目清单单点真相源（health / weekly / query / sync 五处都从这里读）。
+
+### 6. 装 git-hooks
+
+在顶层仓库根目录跑：
+
+```bash
+bash tools/install_hooks.sh
+```
+
+会把 `tools/git-hooks/*` 软链到 `.git/hooks/`，每次 commit 自动跑 render_tracker + health_check + 归因校验。
+
+应急绕过：`git commit --no-verify`（不建议常态化）。
+
+### 7. 验证
+
+```bash
+python3 tools/health_check.py            # 全项目健康检查
+python3 tools/render_tracker.py --check  # tracker 是否最新
+python3 tools/query.py --stats           # 索引统计
+python3 tools/generate_weekly_report.py --stdout  # 周报草稿到 stdout
+```
+
+## PWSI 三层职能（速记）
+
+- **worklines/** — 工作线现在做到哪、阻塞、下一步（**过程**，真相源）
+- **artifacts/** — 项目实际产出物的索引卡 + 关键要点提取（**产出**，真相源）
+- **topics/** — 跨产出可复用的主题页，二次创作素材（**知识**，真相源，按需建）
+- **log.md** — 项目级决策、跨工作线事件（**事件流**，只追加）
+- **tracker.md** — 入口索引视图（部分由脚本渲染，**派生**）
+
+详细约定与文件模板见 [AGENTS.md](AGENTS.md)。
+
+## 多 Agent 协作
+
+PWSI 包含一套实测过的多 agent 协作协议（v4），覆盖：
+
+- 入场登记 / 离场撤销
+- 写操作的分级 fail-stop（只追加 vs 可重写）
+- 协商续行（inquire handoff）替代乐观锁
+- agent 间同步对话（claude → codex）与异步留言（codex → claude）的非对称设计
+- audit.log 6 类事件枚举 + git commit 归因 + pre-commit 校验三层兜底
+
+完整规则见 [AGENTS.md §1-§14](AGENTS.md)。
+
+## 关键约定
+
+- **真相源是 markdown** — frontmatter 结构 + 正文叙事
+- **写入期编译** — 知识在每次创作中沉淀回写为 artifacts/topics
+- **可重写 vs 只追加** — 派生状态可重写，事件记录只追加（详见 AGENTS.md 红线 #8）
+- **不在多处复述状态** — 状态只在 worklines frontmatter + 当前状态段一处
+- **agent 归因三处足够** — 只追加层条目标题 + audit.log + git commit 前缀，frontmatter 不带 agent 字段
+
+## 不是什么
+
+- **不是** Notion / Confluence / Jira 的替代 — 这些工具仍可作为"派生层"通过 MCP 同步
+- **不是** 全自动 AI 工作流编排器 — agent 仍按 owner 的指令工作，PWSI 只解决"context 在哪、状态在哪、谁动了什么"
+- **不是** zero-config 工具 — 第一次 setup 需要 30 分钟到 1 小时（改 AGENTS.md / 注册项目 / 装 hook）
+- **不是** 银弹 — 对单项目 / 单 agent 场景，本框架的协调开销大于收益
+
+## License
+
+MIT。详见 [LICENSE](LICENSE)。
+
+## Credits
+
+PWSI 由真实多项目场景（多个并行 AI 项目 + 多 agent 同仓工作）沉淀而来。这套模板把架构骨架与脚手架抽离出来，业务内容全部脱敏。如果你基于这套框架做了改进或扩展，欢迎反馈。

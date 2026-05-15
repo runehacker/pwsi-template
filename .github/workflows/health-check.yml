@@ -1,0 +1,42 @@
+name: PWSI Health Check
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "**/worklines/**"
+      - "**/artifacts/**"
+      - "**/topics/**"
+      - "**/log.md"
+      - "**/tracker.md"
+      - "tools/**"
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run health_check
+        run: |
+          if [ -f tools/health_check.py ]; then
+            python3 tools/health_check.py
+          else
+            echo "⚠️  tools/health_check.py 不存在，跳过（请运行 sync_tools.sh 同步）"
+          fi
+
+      - name: Verify tracker.md is rendered (no pending changes)
+        run: |
+          if [ -f tools/render_tracker.py ]; then
+            python3 tools/render_tracker.py --check
+          else
+            echo "⚠️  tools/render_tracker.py 不存在，跳过 tracker 渲染检查"
+          fi

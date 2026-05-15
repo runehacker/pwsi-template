@@ -1,0 +1,63 @@
+#!/bin/sh
+# 多 Agent 协作纪律 — pre-push hook
+#
+# 校验：
+#   1. coordination/active.md 当前在跑段没有未撤登记的 agent 块
+#   2. coordination/conflicts.md 待裁决段为空
+#
+# 实现 AGENTS.md §6 离场协议 + §11 冲突分级。
+# 应急绕过：git push --no-verify
+#
+# 安装：bash tools/install_hooks.sh
+
+set -e
+
+ROOT=$(git rev-parse --show-toplevel)
+cd "$ROOT"
+
+# 没有 coordination/ 就跳过（新克隆未初始化等场景）
+if [ ! -f coordination/active.md ]; then
+  exit 0
+fi
+
+echo "▸ pre-push: 协议合规校验"
+
+# ─── 1. active.md 离场状态 ───────────────────────────────
+# 抓「## 当前在跑」段下的 "- agent:" 行
+ACTIVE_BLOCK=$(awk '
+  /^## 当前在跑/   { flag=1; next }
+  /^---/          { if (flag) flag=0 }
+  /^## /          { if (flag) flag=0 }
+  flag && /^- agent:/ { print }
+' coordination/active.md || true)
+
+if [ -n "$ACTIVE_BLOCK" ]; then
+  echo "❌ pre-push: coordination/active.md 还有 agent 未撤登记" >&2
+  echo "$ACTIVE_BLOCK" | sed 's/^/   /' >&2
+  echo "   规则：离场必须从 active.md 撤销自己的登记块（AGENTS.md §6）" >&2
+  echo "   应急绕过: git push --no-verify" >&2
+  exit 1
+fi
+echo "  ✓ active.md 无未撤登记"
+
+# ─── 2. conflicts.md 待裁决段 ─────────────────────────────
+if [ -f coordination/conflicts.md ]; then
+  OPEN_CONFLICT=$(awk '
+    /^## 待裁决/   { flag=1; next }
+    /^---/          { if (flag) flag=0 }
+    /^## /          { if (flag) flag=0 }
+    flag && /^### / { print }
+  ' coordination/conflicts.md || true)
+
+  if [ -n "$OPEN_CONFLICT" ]; then
+    echo "❌ pre-push: coordination/conflicts.md 有未关闭的真相源冲突" >&2
+    echo "$OPEN_CONFLICT" | sed 's/^/   /' >&2
+    echo "   规则：必须由 owner 裁决并关闭后才能 push（AGENTS.md §11）" >&2
+    echo "   应急绕过: git push --no-verify" >&2
+    exit 1
+  fi
+  echo "  ✓ conflicts.md 无未决冲突"
+fi
+
+echo "✅ pre-push 通过"
+exit 0

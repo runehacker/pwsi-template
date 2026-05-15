@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "_comment": "PWSI 项目注册表。统一 health/render/query/sync/weekly 5 类自动化的项目清单。所有 tools/ 脚本与 .skill 文档应通过 tools/project_registry.py 读此文件，禁止再硬编码项目数组。",
+  "_schema": {
+    "slug": "项目 slug，对应顶层目录名",
+    "path": "相对 ROOT 的项目路径（一般同 slug）",
+    "display": "显示名（中文 / 英文皆可）",
+    "status": "active | paused | done | archived（项目级状态，与 worklines status 独立）",
+    "include_in_health": "tools/health_check.py 是否扫描此项目的 worklines/artifacts/topics",
+    "include_in_weekly": "tools/generate_weekly_report.py 是否聚合此项目的本周变更",
+    "include_in_query": "tools/query.py 是否将此项目纳入 FTS5 索引",
+    "include_in_sync": "tools/sync_tools.sh 是否把顶层 tools/ 单向同步到此项目子仓",
+    "external_project_id": "可选：对应外部系统（Notion / Linear / Jira 等）的 Project ID"
+  },
+  "projects": [
+    {
+      "slug": "example-project",
+      "path": "example-project",
+      "display": "示范项目（PWSI 模板自带）",
+      "status": "active",
+      "include_in_health": true,
+      "include_in_weekly": true,
+      "include_in_query": true,
+      "include_in_sync": false,
+      "external_project_id": ""
+    }
+  ]
+}

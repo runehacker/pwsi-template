@@ -1,0 +1,12 @@
+# PWSI Audit Log (append-only)
+#
+# Single-line format:
+#   YYYY-MM-DD HH:mm | agent:<name> | type:<type> | <payload>
+#
+# 6 entry types (see AGENTS.md §10):
+#   enter | exit | write | discrepancy | capability_decline | handoff_acked
+#
+# Examples:
+#   2026-05-15 09:30 | agent:claude | type:enter | intent: 改 workline-foo phase 字段 | files_locked: [example-project/worklines/workline-foo.md]
+#   2026-05-15 09:40 | agent:claude | type:write | files: example-project/worklines/workline-foo.md:L1-L18 | summary: 更新 phase 与下一步
+#   2026-05-15 09:42 | agent:claude | type:exit  | summary: phase 字段更新完成，1 commit

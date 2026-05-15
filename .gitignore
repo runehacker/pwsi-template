@@ -1,0 +1,47 @@
+# PWSI Template .gitignore
+#
+# 顶层模板默认追踪 example-project 让它能整体演示；
+# 真实使用时把 example-project 替换成你自己的项目目录，并按需把它们排除。
+
+# ─── 派生索引（可重建）────────────────────────────────────────
+tools/.index.db
+tools/__pycache__/
+**/__pycache__/
+
+# ─── 同步调用 stream trace（结构化已落档到 dialogues *.md）───
+coordination/dialogues/*-raw.txt
+
+# ─── 本地备份 ──────────────────────────────────────────────
+.backups/
+
+# ─── 系统 / IDE ───────────────────────────────────────────
+.DS_Store
+**/.DS_Store
+.idea/
+.vscode/
+
+# ─── Python ──────────────────────────────────────────────
+*.pyc
+*.pyo
+
+# ─── 环境变量 ─────────────────────────────────────────────
+.env
+.env.local
+
+# ─── 真实使用时建议排除（取消注释）───────────────────────
+# 各子项目独立 git 仓，由各自远程托管
+# example-project/
+# my-app/
+
+# Claude Code / Codex 本地状态（机器特定）
+.claude/
+.codex/
+
+# Obsidian 缓存（如果你用 Obsidian 看仓库）
+.obsidian/workspace.json
+.obsidian/workspace-mobile.json
+.obsidian/copilot-index-*.json
+.obsidian/plugins/*/data.json
+.copilot/
+.smart-env/
+.trash/

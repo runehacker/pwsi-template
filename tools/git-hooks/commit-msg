@@ -1,0 +1,40 @@
+#!/bin/sh
+# 多 Agent 协作纪律 — commit-msg hook
+#
+# 强制 commit message 第一行以 [claude] / [codex] / [owner] 开头，
+# 实现 AGENTS.md §9 归因纪律第 (c) 项。
+#
+# 如果 owner 想用真名（例如 [kevin]），在下方 case 语句两处把 [owner] 改成你的名字。
+#
+# Merge / Revert commit 自动放行（git 生成的 message，不强制前缀）。
+# 应急绕过：git commit --no-verify
+#
+# 安装：bash tools/install_hooks.sh
+
+set -e
+
+MSG_FILE="$1"
+[ -z "$MSG_FILE" ] && exit 0
+[ ! -f "$MSG_FILE" ] && exit 0
+
+FIRST_LINE=$(head -n 1 "$MSG_FILE")
+
+# git 自动生成的 Merge / Revert / fixup / squash —— 放行
+case "$FIRST_LINE" in
+  "Merge "*|"Revert "*|"fixup! "*|"squash! "*|"amend! "*)
+    exit 0
+    ;;
+esac
+
+case "$FIRST_LINE" in
+  "[claude] "*|"[codex] "*|"[owner] "*)
+    exit 0
+    ;;
+  *)
+    echo "❌ commit-msg: 第一行必须以 [claude] / [codex] / [owner] 开头" >&2
+    echo "   当前: $FIRST_LINE" >&2
+    echo "   规则：AGENTS.md «多 Agent 协作纪律» §9 归因纪律" >&2
+    echo "   应急绕过: git commit --no-verify" >&2
+    exit 1
+    ;;
+esac

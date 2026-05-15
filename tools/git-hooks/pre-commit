@@ -1,0 +1,96 @@
+#!/bin/sh
+# PWSI pre-commit hook — 自动 render tracker.md + 跑 health_check
+#
+# 触发：每次 git commit 前
+# 行为：
+#   1. 跑 render_tracker.py（自动模式，写入）
+#      - 如果 tracker.md 被修改，自动 git add 进本次 commit
+#   2. 跑 health_check.py
+#      - ERROR → 阻止 commit（exit 1）
+#      - WARN → 提示但允许 commit
+#
+# 应急绕过：git commit --no-verify
+# 安装：bash tools/install_hooks.sh
+
+set -e
+
+ROOT=$(git rev-parse --show-toplevel)
+cd "$ROOT"
+
+# 没有 tools/ 就跳过（防御）
+if [ ! -d tools ]; then
+  exit 0
+fi
+
+PY=$(command -v python3 || command -v python || echo "")
+if [ -z "$PY" ]; then
+  echo "⚠️  pre-commit: 找不到 python3/python，跳过 PWSI 检查" >&2
+  exit 0
+fi
+
+echo "▸ pre-commit: PWSI 自动校验"
+
+# ─── 1. 渲染 tracker（如有改动自动 stage） ────────────────────────
+if [ -f tools/render_tracker.py ]; then
+  echo "  ⤷ render_tracker.py"
+  RENDER_OUT=$("$PY" tools/render_tracker.py 2>&1) || {
+    echo "$RENDER_OUT"
+    echo "❌ render_tracker.py 失败，阻止 commit" >&2
+    exit 1
+  }
+  # 检查是否有 tracker.md 被改动（meta 模式可能改多个项目的 tracker）
+  CHANGED_TRACKERS=$(git diff --name-only -- '*/tracker.md' 'tracker.md' 2>/dev/null | sort -u)
+  if [ -n "$CHANGED_TRACKERS" ]; then
+    echo "$CHANGED_TRACKERS" | while read f; do
+      [ -f "$f" ] && git add "$f" && echo "    + 自动 stage: $f"
+    done
+  fi
+fi
+
+# ─── 2. 健康检查 ─────────────────────────────────────────────
+if [ -f tools/health_check.py ]; then
+  echo "  ⤷ health_check.py"
+  if ! "$PY" tools/health_check.py; then
+    echo ""
+    echo "❌ health_check 发现 ERROR，阻止 commit。"
+    echo "   修复后重试，或应急绕过：git commit --no-verify" >&2
+    exit 1
+  fi
+fi
+
+# ─── 3. 协议合规：只追加层条目带 agent 归因 ──────────────────────
+# AGENTS.md «多 Agent 协作纪律» §9 归因纪律第 (a) 项
+echo "  ⤷ 协议合规：只追加层归因"
+
+CHECK_FILES=$(git diff --cached --name-only --diff-filter=AM 2>/dev/null \
+  | grep -E '(worklines/.+\.md|log\.md|deploy/runbooks/.+|deploy/postmortems/.+)' || true)
+
+if [ -n "$CHECK_FILES" ]; then
+  VIOLATIONS=0
+  for f in $CHECK_FILES; do
+    # 同时抓 H2 (## YYYY-) 和 H3 (### YYYY-) — 现实中 worklines 变更日志条目
+    # 与 log.md 顶层条目用的都是 H2（AGENTS.md §9 例子写的是 H3，但实际历史落地用 H2）。
+    # 双匹配，避免新增 H2 日期条目静默漏检。
+    NEW_HEADERS=$(git diff --cached --unified=0 -- "$f" 2>/dev/null \
+      | grep -E '^\+#{2,3} [0-9]{4}-[0-9]{2}-[0-9]{2}' || true)
+    [ -z "$NEW_HEADERS" ] && continue
+    MISSING=$(echo "$NEW_HEADERS" | grep -vE '\| *agent:(claude|codex|owner) *\|' || true)
+    if [ -n "$MISSING" ]; then
+      [ $VIOLATIONS -eq 0 ] && echo ""
+      echo "    ⚠️  $f 新增只追加条目缺 agent 归因："
+      echo "$MISSING" | sed 's/^/        /'
+      VIOLATIONS=$((VIOLATIONS + 1))
+    fi
+  done
+  if [ $VIOLATIONS -gt 0 ]; then
+    echo ""
+    echo "❌ 协议合规：$VIOLATIONS 个文件的只追加条目缺归因" >&2
+    echo "   只追加层（worklines 变更日志 / log.md / deploy runbooks & postmortems）" >&2
+    echo "   新增 ## 或 ### 日期条目标题强制 | agent:claude|codex|owner |（AGENTS.md §9）" >&2
+    echo "   应急绕过: git commit --no-verify" >&2
+    exit 1
+  fi
+fi
+
+echo "✅ pre-commit 通过"
+exit 0
