@@ -139,7 +139,7 @@ for p in pathlib.Path("my-app").rglob("*.md"):
 
 ```bash
 mkdir -p my-app/{worklines,artifacts,topics}
-cp templates/tracker.md my-app/tracker.md
-cp templates/log.md my-app/log.md
-# 然后从 templates/workline.md 起手写第一条 worklines/<slug>.md
+cp ../shared/templates/tracker.md my-app/tracker.md
+cp ../shared/templates/log.md my-app/log.md
+# 然后从 ../shared/templates/workline.md 起手写第一条 worklines/<slug>.md
 ```

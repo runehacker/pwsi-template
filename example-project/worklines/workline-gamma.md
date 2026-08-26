@@ -7,6 +7,10 @@ priority: P2
 phase: 等外部条件 Z 解除（外部资源 / 合同 / 数据访问等）
 started: 2026-04-20
 updated: 2026-05-10
+next_review: 2026-06-15   # ★ 演示可选字段：paused/blocked 工作线的复核提醒日。
+                          #   health_check.py 运营组到期即 WARN（本例故意设成过去的日期，
+                          #   所以首跑必然看到一条 op WARN——那就是这个字段在干活）。
+                          #   复核后三选一：重启 / 转 archived / 推后本日期消音。
 deps_on: []
 deps_blocks: []
 related_artifacts: []

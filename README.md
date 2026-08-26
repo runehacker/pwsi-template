@@ -13,7 +13,7 @@ PWSI 是一套基于 Markdown + git 的项目知识管理与多 agent 协作协�
 4. **复用现有协议** — AGENTS.md / Skills / GitHub Actions，不发明新格式。
 5. **垂直分工** — 每层只解决一个问题（过程 / 产出 / 知识 / 事件流 / 索引）。
 
-详细架构与日常工作流见 [AGENTS.md](AGENTS.md)。
+详细架构与协作契约见 [AGENTS.md](AGENTS.md)；日常工作流见 [.skill/pwsi-write/SKILL.md](.skill/pwsi-write/SKILL.md)。
 
 ### 不依赖任何第三方协作平台
 
@@ -24,6 +24,23 @@ PWSI 真相源是本地 markdown + git，**完全自闭环**。Notion / Linear /
 - **用多个** → 创建多个映射文件分别对应
 
 模板里偶尔提到 Notion / Linear / Jira 只是举例，**没有任何一个是默认或必需**。
+
+### 文档分三层加载（progressive disclosure）
+
+v0.2.0 起，本仓的文档按「多久读一次」分层，而不是全塞进一个文件：
+
+| 层 | 在哪 | 加载时机 | 大小 |
+|----|------|---------|:----:|
+| **契约** | [`AGENTS.md`](AGENTS.md) | 每次会话必读 | 几百行 |
+| **教学** | [`.skill/*/SKILL.md`](.skill/README.md) | 按需——对话命中 skill 的 description 才加载 | 每个 100-200 行 |
+| **模板** | [`shared/templates/`](shared/templates/README.md) | 真要新建文件时才 copy | 每个几十行 |
+
+起因很实际：v0.1.0 的 `AGENTS.md` 是 562 行的单体文件，
+把「怎么写 artifact 的关键内容段」这类 90% 会话用不到的教学也塞在里面，
+每次会话都要为它付加载成本。
+
+> ⚠️ **不支持 skill 机制的 CLI 怎么办**：`AGENTS.md` 顶部的「分层导航」表列全了所有 skill 的
+> 路径，agent 按需自己 Read 即可。所以那张表**必须保持完整**——归档某个 skill 时同步删掉它的行。
 
 ## 谁适合用
 
@@ -47,6 +64,9 @@ PWSI 真相源是本地 markdown + git，**完全自闭环**。Notion / Linear /
 1. 删除 `coordination/`（或 .gitignore）
 2. `tools/install_hooks.sh` 只装 `pre-commit`（render_tracker + health_check），跳过 commit-msg / pre-push
 3. AGENTS.md 中「多 Agent 协作纪律 §1-§14」整段可删 / 标"未启用"
+4. `.skill/` **不用删** —— 五个 skill 里只有 work-tracking 的调度表提到多 agent，
+   其余四个（workline-update / weekly-report / pwsi-write / pwsi-review）单人单 agent 一样用
+5. `tools/session_reflect.py` **也不用删** —— 它只读 audit.log，没有 coordination/ 就静默跳过
 
 **升级回完整版**很容易：把 coordination/ 重新建好、装全部 3 个 hook 即可——所有 PWSI 真相源都没动过。
 
@@ -56,17 +76,32 @@ PWSI 真相源是本地 markdown + git，**完全自闭环**。Notion / Linear /
 
 ```
 pwsi-template/
-├── AGENTS.md                    # 主指引（PWSI 架构 + 红线 + 工作流 + 多 agent 协作协议）
+├── AGENTS.md                    # 顶层契约（协作纪律 + 红线 + 教训）— 每次会话必读
 ├── CLAUDE.md → AGENTS.md        # symlink，向后兼容
 ├── README.md                    # 本文件
 ├── LICENSE                      # MIT
+├── CHANGELOG.md
 ├── .gitignore
-├── .github/workflows/           # GitHub Actions（health-check / weekly-report-draft）
+├── .github/workflows/           # GitHub Actions（health-check / weekly-report-draft «已降级为手动»）
+│
+├── .skill/                      # ★ 操作教学层（按需加载，progressive disclosure）
+│   ├── README.md                # 分层理由 + 各 CLI 怎么接
+│   ├── work-tracking/           # 调度中枢：自然语言 → slug，分发到下面四个
+│   │   └── references/          #   各项目业务上下文（按需读，不占常驻预算）
+│   ├── workline-update/         # 最高频：进展追加到变更日志
+│   ├── weekly-report/           # 三源交叉核对生成周报
+│   ├── pwsi-write/              # 新建 / 归档 / 沉淀 / 二次创作 / 健康检查
+│   ├── pwsi-review/             # 半年度架构自审（输出删 / 改 / 留清单）
+│   └── _archived/               # 归档的 skill（只进不出）
 │
 ├── shared/                      # 跨项目元资源
-│   ├── agent-sync-call-protocol.md       # agent 间同步对话规则
+│   ├── templates/               # ★ PWSI 文件模板真相源（v0.2.0 从顶层 templates/ 移来）
+│   │   ├── workline.md / artifact.md / topic.md / tracker.md / log.md
+│   │   ├── handoff.md / inquire.md          # 多 agent 协作用
+│   │   └── skill.md                         # 新建 skill 用
+│   ├── agent-sync-call-protocol.md       # agent 间同步对话规则 + 接入第 N 个 agent 的方向矩阵
 │   ├── external-resources.md.template
-│   ├── external-sync-map.md.template     # （可选）外部 ID 映射 — Notion/Linear/Jira 等
+│   ├── external-sync-map.md.template     # （可选）外部 ID 映射 — Notion / Linear / Jira 等
 │   ├── project-registry.json             # 项目清单（脚本统一从这里读）
 │   ├── shared-components.md.template
 │   └── topics/                           # 跨项目知识沉淀（按需）
@@ -76,30 +111,28 @@ pwsi-template/
 │   ├── audit.log                # 全流水（只追加）
 │   ├── conflicts.md             # 真相源冲突（只追加，owner 裁决）
 │   ├── handoff/                 # agent 间留言
-│   └── dialogues/               # 同步对话留档
+│   │   └── _archived/           #   已消化的 handoff（防重复 ack）
+│   ├── dialogues/               # 同步对话留档
+│   └── _archived/               # 历史过程文件
 │
 ├── weekly-reports/              # 周报（按年组织，例如 2026/）
 │
 ├── tools/                       # 自动化脚本（纯 Python 标准库，无外部依赖）
-│   ├── health_check.py          # 5 类健康检查 + coordination 协作纪律检查
+│   ├── health_check.py          # 结构组 + 协作组 + 运营组（--structural 跳过运营组）
 │   ├── render_tracker.py        # 从 worklines frontmatter 渲染 tracker.md
-│   ├── query.py                 # SQLite FTS5 全文检索 + 结构化查询
+│   ├── query.py                 # SQLite FTS5 全文检索 + 结构化查询（读侧双向合并）
+│   ├── session_reflect.py       # ★ 会话末反思（各 CLI 的 Stop / SessionEnd hook 共用）
 │   ├── generate_weekly_report.py
 │   ├── project_registry.py      # 项目清单读取
 │   ├── external_sync.py         # 占位（可选，建议通过 MCP 手动）
 │   ├── install_hooks.sh         # 把 git-hooks 软链到 .git/hooks
 │   ├── sync_tools.sh            # 顶层 tools/ 单向同步到各子项目
+│   ├── tests/
+│   │   └── test_agent_identity.py   # ★ AGENTS.md §9「12 类扩面清单」的可执行回归
 │   └── git-hooks/
-│       ├── pre-commit           # render tracker + health_check + 归因校验
-│       ├── commit-msg           # 强制 [claude]/[codex]/[owner] 前缀
-│       └── pre-push             # active.md 离场 + conflicts.md 待裁决校验
-│
-├── templates/                   # PWSI 空白模板
-│   ├── workline.md
-│   ├── artifact.md
-│   ├── topic.md
-│   ├── tracker.md
-│   └── log.md
+│       ├── pre-commit           # tracker 渲染 + 索引刷新 + health_check + secret 扫描 + 归因校验
+│       ├── commit-msg           # 强制 [claude] / [codex] / [owner] 前缀
+│       └── pre-push             # active.md 离场 + conflicts.md 未裁决校验
 │
 └── example-project/             # ★ 示范项目（来自本模板）
     ├── README.md                # 项目说明
@@ -138,18 +171,31 @@ cd my-project-hub
 
 编辑 [AGENTS.md](AGENTS.md) 顶部"你是谁"和"项目全景"两段，把模板占位换成你自己的内容。其余协议主体可保留。
 
-### 3. 决定 owner 名
+### 3. 决定 owner 名（以及 agent 名单）
 
-模板里 commit / audit 用 `owner` 标识所有者（区分于 `claude` / `codex` 等 agent）。若你想用自己的名字（例如 `kevin`），在以下**四处**对齐：
+模板里 commit / audit 用 `owner` 标识所有者（区分于 `claude` / `codex` 等 agent）。
+想用自己的名字（例如 `kevin`），或想加入第三个 CLI agent —— **名单改动要走 12 处**。
 
-- `AGENTS.md` §9 归因纪律
-- `tools/git-hooks/commit-msg` 中的白名单（`[claude]` / `[codex]` / `[owner]`）
-- `tools/git-hooks/pre-commit` 中的归因正则 `agent:(claude|codex|owner)`
-- `tools/health_check.py` `check_coordination()` 中 audit 解析的 agent 名
+先改这两个：
+
+- `AGENTS.md` §9 的「12 类扩面清单」表（真相源，读它就知道要改哪些）
+- `tools/tests/test_agent_identity.py` 顶部的 `ROSTER`
+
+然后跑测试，它会逐类告诉你还有哪些没改：
 
 ```bash
-# 一次性全局替换
-grep -rl '\bowner\b' tools/ AGENTS.md | xargs python3 -c '
+python3 tools/tests/test_agent_identity.py
+```
+
+全绿之后再提交。**为什么不做成一个配置项**：名单几个月才变一次，
+抽配置源的 ROI 为负；代价就是这 12 处，而这个测试就是代价的对冲。
+漏改的后果不是报错而是**静默漏检**（例如 `health_check.py` 的对账正则不匹配 →
+那个 agent 的 commit 永远不被对账，且没有任何提示）——所以要有回归测试。
+
+批量改名可以先跑一次全局替换，再用测试收口：
+
+```bash
+grep -rl '\bowner\b' tools/ .skill/ shared/ AGENTS.md coordination/ | xargs python3 -c '
 import pathlib, re, sys
 for p in [pathlib.Path(x) for x in sys.argv[1:]]:
     text = p.read_text(encoding="utf-8")
@@ -158,11 +204,12 @@ for p in [pathlib.Path(x) for x in sys.argv[1:]]:
         p.write_text(new, encoding="utf-8")
         print(f"updated: {p}")
 '
+python3 tools/tests/test_agent_identity.py
 ```
 
 ### 4. 第一个项目
 
-把 `example-project/` 复制成你真实项目目录（例如 `my-app/`），或者从 `templates/` 拷模板新建：
+把 `example-project/` 复制成你真实项目目录（例如 `my-app/`），或者从 [`shared/templates/`](shared/templates/README.md) 拷模板新建：
 
 ```bash
 # 方式 A：从 example-project 起手
@@ -182,10 +229,11 @@ for p in root.rglob("*.md"):
 '
 
 # 方式 B：从空白模板起手
-mkdir -p my-app/{worklines,artifacts,topics}
-cp templates/tracker.md my-app/tracker.md
-cp templates/log.md my-app/log.md
-# 然后从 templates/workline.md 起手写第一条 worklines/<slug>.md
+mkdir -p my-app/{worklines/_archived,artifacts,topics}
+cp shared/templates/tracker.md my-app/tracker.md
+cp shared/templates/log.md my-app/log.md
+# 然后从 shared/templates/workline.md 起手写第一条 worklines/<slug>.md
+# 别忘了给 my-app/ 写一份带「父契约桥接段」的 AGENTS.md —— 抄 example-project/AGENTS.md 的头部
 ```
 
 ### 5. 注册项目
@@ -200,22 +248,113 @@ cp templates/log.md my-app/log.md
 bash tools/install_hooks.sh
 ```
 
-会把 `tools/git-hooks/*` 软链到 `.git/hooks/`，每次 commit 自动跑 render_tracker + health_check + 归因校验。
+会把 `tools/git-hooks/*` 软链到 `.git/hooks/`。每次 commit 自动跑：
+渲染 tracker → 刷新 FTS5 索引 → health_check（`--structural`）→ **secret 扫描** → 归因校验。
 
-应急绕过：`git commit --no-verify`（不建议常态化）。
+应急绕过：`git commit --no-verify`（不建议常态化；确认误报时请在 commit body 注明理由）。
 
-### 7. 验证
+> multi-repo 模式下改了顶层 `tools/` 或 `tools/git-hooks/` 之后，**必须跑一次
+> `bash tools/sync_tools.sh`**，否则子仓的副本与 hook 会漂移。
+> `health_check.py` 有逐字节对账兜底，漂移了会 WARN。
+
+### 7.（可选）装会话末 hook
+
+`tools/session_reflect.py` 是 AGENTS.md §13 的第四层兜底：会话结束时扫本次的
+audit 增量，把「值得人确认一下」的事顶到眼前（capability_decline 该不该提级成教训、
+是否疑似改写了只追加层、新工作线缺不缺里程碑表）。无事则**完全静默**。
+
+各 CLI 的注册机制不同，跑的是同一个脚本。Claude Code 例（`.claude/settings.local.json`）：
+
+```json
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "python3 $CLAUDE_PROJECT_DIR/tools/session_reflect.py" }
+        ]
+      }
+    ]
+  }
+}
+```
+
+其他 CLI 找它们各自的 `SessionEnd` / `on_session_end` 配置。
+
+> ⚠️ hook 配置在用户目录 / gitignored 目录里，**不进 git、换机器会丢**。
+> `health_check.py` 的「会话末 hook 注册存在性」检查就是为了发现它悄悄掉线。
+
+### 8. 验证
 
 ```bash
-python3 tools/health_check.py            # 全项目健康检查
-python3 tools/render_tracker.py --check  # tracker 是否最新
-python3 tools/query.py --stats           # 索引统计
+python3 tools/health_check.py                  # 三组检查（结构 / 协作 / 运营）
+python3 tools/health_check.py --structural     # 跳过运营组（CI / pre-commit 用）
+python3 tools/render_tracker.py --check        # tracker 是否最新
+python3 tools/query.py --stats                 # 索引统计
+python3 tools/query.py --workline workline-beta   # 看读侧双向合并的效果
+python3 tools/tests/test_agent_identity.py     # agent 名单 12 类一致性
 python3 tools/generate_weekly_report.py --stdout  # 周报草稿到 stdout
 ```
 
-**首跑预期输出**：`health_check.py` 在 example-project 上会报 **3 个 WARN**（`artifact.location` 指向 `docs/spec-v1.md` 等故意不存在的文件）+ **0 个 ERROR**。这是设计——演示 location 软引用容错（参见 example-project/docs/README.md 末段）。
+**首跑预期：0 个 ERROR + 若干 WARN。** 这些 WARN 全是**故意**的，每一条演示一个检查项：
 
-当你删掉 example-project 换成自己的项目后，这些 WARN 会自动消失。如果你想立刻让 example-project 全绿，可以 `touch example-project/docs/spec-v1.md example-project/docs/research-report-v3.pdf` 并 `mkdir example-project/src/prototype` 创建占位实物。
+| WARN 类别 | 数量 | 演示什么 |
+|-----------|:----:|---------|
+| `location 指向的文件不存在` | 4 | `artifact.location` 是**软引用**——可能指向嵌套 git / 大 dump / 本地未同步，所以只 WARN 不 ERROR |
+| `N 天未更新` | 随时间增长 | 时效性检查。example-project 的日期冻结在模板发布日，所以这类 WARN 会**随时间变多**——这本身就是它在干活的证据 |
+| `[op] workline-gamma next_review 已到期` | 1 | 运营组的 `next_review` 复核提醒（该字段在 `workline-gamma` 里故意设成过去的日期） |
+
+换成你自己的项目后这些会自动消失。想立刻让 example-project 全绿：
+
+```bash
+mkdir -p example-project/docs example-project/src/prototype \
+         example-project/deploy/runbooks/postmortems
+touch example-project/docs/spec-v1.md example-project/docs/research-report-v3.pdf \
+      example-project/deploy/runbooks/postmortems/2026-05-10-integration-outage.md
+```
+
+（时效性与 `next_review` 那两类要改 frontmatter 日期才会消，不建议——它们正是活的演示。）
+
+## Monorepo vs Multi-repo（项目仓自治）
+
+PWSI 支持两种部署模式，**取决于「各项目是否独立托管」**：
+
+**模式 A · Monorepo** —— 所有项目在顶层一个 git 仓里。`tools/` 只在顶层一份就够，
+子项目目录不需要自带 `tools/`。
+
+**模式 B · Multi-repo** —— 各项目是**独立 git 仓**，嵌套在顶层仓里
+（见 [AGENTS.md «嵌套 git 子仓库»](AGENTS.md)）。每个子仓必须**自带 `tools/` 副本**，
+否则子项目自己的 CI checkout 时看不到顶层 `tools/`。
+
+模式 B 的同步链：
+
+```
+<root>/tools/  (真相源)
+       │
+       │  sync_tools.sh  单向，只推 include_in_sync=true 的项目
+       ▼
+example-project/tools/  (副本)
+my-app/tools/           (同上)
+```
+
+**双层 `.index.db`**：
+
+- 顶层 `tools/.index.db` —— owner 跨项目检索（query.py meta 模式扫所有项目）
+- 子项目 `<proj>/tools/.index.db` —— 子项目内开发者 cd 进去后本地检索（single 模式只扫自己）
+- 两份都 `.gitignored`，query.py 跑前自动判过期重建（mtime **和文件集合**双判据）
+
+`sync_tools.sh` 推的范围（刻意**不推** git-hooks / generate_weekly_report / external_sync /
+session_reflect / install_hooks / sync_tools 自身——这些只在顶层用，
+或依赖只有顶层才有的 `coordination/`）：
+
+- `health_check.py` / `render_tracker.py` / `query.py` / `project_registry.py` / `README.md`
+- `.github/workflows/health-check.yml`
+
+**怎么选**：1 个项目 + 个人用 → monorepo；多项目 + 独立权限 / 独立 CI → multi-repo；
+混合（部分公开部分私有）→ multi-repo。
+
+example-project 在模板里**默认演示 multi-repo 布局**（自带 `tools/` + 自带 workflows）。
+用 monorepo 的话，把它的 `tools/` 和 `.github/` 删掉、registry 里改 `include_in_sync: false` 即可。
 
 ## PWSI 三层职能（速记）
 
@@ -237,19 +376,40 @@ python3 tools/generate_weekly_report.py --stdout  # 周报草稿到 stdout
   - 各子项目那份给子项目内开发者 / 子项目仓 CI 用
   - 通过 `tools/sync_tools.sh` 把顶层 tools/ 单向同步到 `include_in_sync=true` 的子项目
 
-所有 `.index.db` 都 `.gitignored`，query.py 跑前自动按 markdown mtime 检查重建。详见 [AGENTS.md «Monorepo vs Multi-repo»](AGENTS.md)。
+所有 `.index.db` 都 `.gitignored`，重建判据两条（**只看 mtime 不够**）：
+
+1. 任何 markdown 的 mtime 晚于索引 → 重建
+2. **文件集合与索引里的路径集合不一致（新增 / 删除 / 改名）→ 重建**
+   —— 删除和改名不改变任何存量文件的 mtime，只看 mtime 的话被删掉的文档会永久留在索引里被检索到
+
+索引还在 **commit 时由 pre-commit hook 顺手刷新**（best-effort），
+落实核心原则 2「写入期编译 > 查询期检索」——否则长期无人查询时索引会静默陈旧，query-first 名存实亡。
+
+**读侧双向合并**：`--workline <slug>` 会把 worklines 侧的正向边与 artifacts 侧
+`related_worklines` 声明的反向边**一并输出**（反向独有项标「（反向声明）」）。
+所以 `related_artifacts` 的反向回填是建议而非强制——漏填不影响检索。
+`example-project` 里 `artifact-postmortem-2026-05` 就是故意留的单向边示范，
+跑 `python3 tools/query.py --workline workline-beta` 能看到效果。
+
+详见 [«Monorepo vs Multi-repo»](#monorepo-vs-multi-repo项目仓自治)。
 
 ## 多 Agent 协作
 
 PWSI 包含一套实测过的多 agent 协作协议（v4），覆盖：
 
-- 入场登记 / 离场撤销
+- 入场登记 / 离场撤销；handoff 消化后归档（防例行任务重复 ack）
 - 写操作的分级 fail-stop（只追加 vs 可重写）
 - 协商续行（inquire handoff）替代乐观锁
-- agent 间同步对话（claude → codex）与异步留言（codex → claude）的非对称设计
-- audit.log 6 类事件枚举 + git commit 归因 + pre-commit 校验三层兜底
+- race window 兜底：N 方同时撞同一文件时**全局收敛到 `started` 最早的一名**
+  （不是 pairwise「看到谁就撤」——那在三方以上会互撤或全撤空）
+- agent 间同步对话（claude → codex）与异步留言（codex → claude）的非对称设计，
+  以及接入第 N 个 agent 时怎么补 N×(N-1) 条有向边
+- **agent 名单的 12 类扩面清单** + `tools/tests/test_agent_identity.py` 可执行回归
+- **四层工程兜底**：软约定 → git-hooks → health_check（结构 / 协作 / 运营三组）→ 会话末反思 hook
+- 「哪些纪律自动强制、哪些靠自律」的明确边界（AGENTS.md §13a）——
+  不假装脚本能管住语义级的东西
 
-完整规则见 [AGENTS.md §1-§14](AGENTS.md)。
+完整规则见 [AGENTS.md §1-§14](AGENTS.md)；操作教学在 [`.skill/`](.skill/README.md)。
 
 ## 关键约定
 

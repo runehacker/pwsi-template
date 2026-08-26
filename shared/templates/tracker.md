@@ -75,4 +75,4 @@ _（暂无归档工作线）_
 
 - **日常追踪**：完成产出 → 更新 `worklines/<slug>.md`（追加变更日志 + 改 frontmatter status/phase）
 - **产出归档**：交付一份产出 → 创建 `artifacts/<slug>.md` 元卡
-- **二次创作**：用 query 模式（详见 AGENTS.md 工作流 C）
+- **二次创作**：用 query 模式（详见 `.skill/pwsi-write/SKILL.md` §C）

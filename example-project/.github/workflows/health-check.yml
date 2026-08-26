@@ -10,6 +10,13 @@ on:
       - "**/log.md"
       - "**/tracker.md"
       - "tools/**"
+      # 改 registry / 协议主文档 / workflow 自身都应触发 CI 验证
+      - "shared/project-registry.json"
+      - "AGENTS.md"
+      - "CLAUDE.md"
+      - ".skill/**"
+      - "shared/templates/**"
+      - ".github/workflows/**"
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -25,10 +32,18 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Run health_check
+      # ⚠️ 覆盖边界（如实声明，见 AGENTS.md §13）：
+      #    如果各项目目录被 .gitignore 排除或是独立 git 仓，这个 checkout 里**没有项目数据**——
+      #    远端 CI 实际只能检查 coordination/ + shared/ + tools/。
+      #    worklines / tracker 等项目级检查只在本地跑 health_check.py 时有效。
+      #    别把这里的绿灯当成项目层也健康。
+      #
+      #    用 --structural 跳过运营组：周报新鲜度 / 草稿堆积这类判断依赖本地工作节奏，
+      #    在 CI 里恒为噪音。
+      - name: Run health_check (structural + coordination)
         run: |
           if [ -f tools/health_check.py ]; then
-            python3 tools/health_check.py
+            python3 tools/health_check.py --structural
           else
             echo "⚠️  tools/health_check.py 不存在，跳过（请运行 sync_tools.sh 同步）"
           fi
@@ -39,4 +54,12 @@ jobs:
             python3 tools/render_tracker.py --check
           else
             echo "⚠️  tools/render_tracker.py 不存在，跳过 tracker 渲染检查"
+          fi
+
+      - name: Agent identity regression (AGENTS.md §9 的 12 类扩面清单)
+        run: |
+          if [ -f tools/tests/test_agent_identity.py ]; then
+            python3 tools/tests/test_agent_identity.py
+          else
+            echo "⚠️  tools/tests/test_agent_identity.py 不存在，跳过"
           fi

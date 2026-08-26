@@ -32,7 +32,7 @@ python3 tools/generate_weekly_report.py --stdout
 
 ## 三源核对（owner 定稿时）
 
-按 AGENTS.md 日常工作流 E 段，定稿前核对：
+按 [.skill/weekly-report/SKILL.md](../.skill/weekly-report/SKILL.md) 的三源交叉核对纪律，定稿前核对：
 
 1. **源 1**（worklines 变更日志 + log.md）— 草稿已自动聚合
 2. **源 2**（关键里程碑）— 草稿已自动聚合

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """PWSI 周报草稿生成器。
 
-**只产本地草稿**，最终定稿由 owner 按 AGENTS.md 日常工作流 E 段「三源交叉核对纪律」编辑。
+**只产本地草稿**，最终定稿由 owner 按 `.skill/weekly-report/SKILL.md` 的「三源交叉核对纪律」编辑。
 
 三源：
   源 1：worklines/*.md 和 log.md 中本周时间范围内的"变更日志"H2/H3 条目  ← 本脚本扫
@@ -64,6 +64,7 @@ def parse_frontmatter(text: str):
         if not mm:
             continue
         key, val = mm.group(1), mm.group(2).strip()
+        val = re.sub(r"\s+#\s.*$", "", val).strip()  # 剥 YAML 行内注释（4 份解析器同步改）
         if val.startswith("[") and val.endswith("]"):
             inner = val[1:-1].strip()
             fm[key] = [x.strip() for x in inner.split(",") if x.strip()] if inner else []
@@ -185,7 +186,7 @@ def collect_project(proj: dict, monday: date, sunday: date):
         for d, title in extract_entries(body, monday, sunday):
             entries.append((d, log_p.relative_to(ROOT), "log", title))
 
-    # 扫 tracker.md「项目级里程碑」表（跨工作线的里程碑，AGENTS.md §F 三源核对要求）
+    # 扫 tracker.md「项目级里程碑」表（跨工作线的里程碑，三源核对的源 2 之一）
     tracker_p = proj_dir / "tracker.md"
     if tracker_p.is_file():
         text = tracker_p.read_text(encoding="utf-8")
@@ -223,7 +224,7 @@ def render_report(monday: date, sunday: date, projects_data: list, root_link_pre
         title,
         "",
         f"> 由 `tools/generate_weekly_report.py` 自动生成于 {datetime.now(TZ_BJ).strftime('%Y-%m-%d %H:%M')}。",
-        f"> **这是草稿**，需 owner 按 AGENTS.md 日常工作流 E 段三源交叉核对纪律编辑：",
+        f"> **这是草稿**，需 owner 按 `.skill/weekly-report/SKILL.md` 的三源交叉核对纪律编辑：",
         "> 源 1（worklines 变更日志 + log.md）和源 2（关键里程碑）已自动聚合；**源 3（外部任务 DB）必须 owner 手动核查**。",
         "",
         "## 一、本周工作（草稿）",
@@ -377,7 +378,7 @@ def main():
     print(f"  时间范围：{monday.isoformat()} — {sunday.isoformat()}")
     total = sum(len(p['entries']) + len(p['milestones']) for p in projects_data)
     print(f"  自动聚合：{total} 条本周条目（变更日志 + 里程碑）")
-    print(f"  下一步：owner 按 AGENTS.md 工作流 E 编辑（如用外部任务 DB 一并核查源 3）")
+    print(f"  下一步：owner 按 .skill/weekly-report/SKILL.md 编辑（源 3 可选，没有就跳过）")
 
 
 if __name__ == "__main__":

@@ -36,7 +36,7 @@ description: <一行描述：what / when / why。用于 Claude Code / Codex / Cu
 |------|--------|
 | 进展更新 | `<workline-update-skill>` |
 | 周报生成 | `<weekly-report-skill>` |
-| 二次创作 | AGENTS.md 日常工作流 C + `tools/query.py --workline --full` |
+| 二次创作 | `.skill/pwsi-write/SKILL.md` §C + `tools/query.py --workline --full` |
 | 外部同步 | `<external-sync-skill>`（如果用） |
 
 ## 不要做的事

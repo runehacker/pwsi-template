@@ -70,6 +70,7 @@ def parse_frontmatter(path: Path):
         if not m2:
             continue
         key, val = m2.group(1), m2.group(2).strip()
+        val = re.sub(r"\s+#\s.*$", "", val).strip()  # 剥 YAML 行内注释（4 份解析器同步改）
         if val.startswith("[") and val.endswith("]"):
             inner = val[1:-1].strip()
             fm[key] = (

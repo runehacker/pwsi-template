@@ -3,11 +3,53 @@
 > 本文件遵循 [agents.md](https://agents.md/) 协议，对 Claude Code / Codex / Cursor / Aider / opencode / Gemini CLI 等所有 AI agent 通用。
 > `CLAUDE.md` 是本文件的 symlink，向后兼容。
 >
-> 这是 **PWSI 模板**。用本文件前，请先把"你是谁"和"项目全景"两段改成你自己的内容。
+> 这是 **PWSI 模板**。用本文件前，请先把「你是谁」和「项目全景」两段改成你自己的内容。
+
+## 本仓 AGENTS.md 分层导航
+
+> **任何动手类 agent 入场前必须读到本节。**
+>
+> v0.2.0 起本仓按 progressive disclosure 拆成分层结构：契约（每次会话必读）/ 教学（按需加载）/ 模板（真要建文件时才 copy）。
+> 起因很实际——v0.1.0 的 AGENTS.md 是 562 行的单体文件，把「怎么写 artifact 的关键内容段」这类
+> 90% 会话用不到的教学也塞在里面，每次会话都要为它付加载成本。
+
+| 层 | 文件 | 加载场景 |
+|----|------|---------|
+| **顶层契约**（本文件） | `<root>/AGENTS.md` | 跨项目协作纪律 / 红线 / 教训——所有 agent 必读 |
+| **项目本地约定** | `<project>/AGENTS.md`（按需，每个项目 / 代码子仓一份） | 进入对应项目工作时必读，**头部必须桥接回本文件** |
+| **PWSI 操作教学** | [`.skill/`](.skill/README.md)：[work-tracking](.skill/work-tracking/SKILL.md)（调度中枢）→ 分发到 [workline-update](.skill/workline-update/SKILL.md)（最高频：进展更新）/ [weekly-report](.skill/weekly-report/SKILL.md)（周报）/ [pwsi-write](.skill/pwsi-write/SKILL.md)（新建·归档·二次创作·健康检查）/ [pwsi-review](.skill/pwsi-review/SKILL.md)（半年自审） | 按需加载；5 个 skill 全列于此，不确定用哪个先读 work-tracking |
+| **文件模板真相源** | [`shared/templates/`](shared/templates/README.md) | 新建 worklines / artifacts / topics / handoff / inquire 时 copy |
+| **外部资源索引** | `shared/external-resources.md` | 涉及外部系统 / 嵌套子仓时按需查 |
+
+> **关于本文件的长度**：`.skill/pwsi-review/` 的自审判据是「顶层 AGENTS.md > 400 行 → 警告」，
+> 而这份模板自带的 AGENTS.md 有 610 行——**它故意超标，并且这就是你第一次自审要处理的第一件事**。
+> 超出的部分是给模板读者的：`> **Why**` / `> 实战观察` 类教学注释（约 45 行）、
+> 「推荐项目目录布局」整段（约 63 行，一次性 setup 读物）、以及两处 `（占位）`。
+> 落地到你自己的仓之后，把占位段换成真内容、把用不上的教学注释删掉，正文会回到 400 行量级。
+> 删教学注释**不算**违反红线 2——那条针对的是别人写的实质内容，不是模板给你的脚手架。
+
+### ⚠️ 子目录 AGENTS.md 必须有「父契约桥接段」
+
+**多数 CLI agent 从 cwd 的 git root 向上就停，不会跨 git root 加载上层 AGENTS.md。**
+（Codex CLI 实测如此。）如果你的项目是嵌套的独立 git 仓，agent 在那个目录启动时
+**只读得到那一份 AGENTS.md**——顶层契约对它完全不存在。
+
+因此每个项目 / 代码子仓的 `AGENTS.md` **头部必须有桥接段**，强制要求 agent 先读本文件的
+「多 Agent 协作纪律」「行为红线」「反复发生的教训」三段。**不读到就停**，按 §7 输出
+`capability_decline`，不得静默继续。
+
+`tools/health_check.py` 会扫所有子目录 AGENTS.md 的桥接段完整性，缺失报 ERROR。
+桥接段样板：
+
+```markdown
+> **父契约桥接**：本文件只补充本项目的本地约定。
+> 动手前必须先读 `<root>/AGENTS.md` 的「多 Agent 协作纪律」「行为红线」「反复发生的教训」三段。
+> 本地 CLI 若不会跨 git root 加载上层 AGENTS.md，请手动 Read 那份文件——读不到就停手，按 §7 声明 capability_decline。
+```
 
 ## 你是谁（占位）
 
-> 这里填一段关于你（owner）的简介：身份、专业方向、对 agent 的核心要求（例如"会逐行审查产出"）。
+> 这里填一段关于你（owner）的简介：身份、专业方向、对 agent 的核心要求（例如「会逐行审查产出」）。
 > Agent 会用这段来调整沟通方式与质量门槛。
 
 示例：
@@ -22,13 +64,13 @@
 | `example-project/` | 示范项目（来自本模板） | `example-project` | active |
 | 顶层（本目录） | 跨项目元层 | `project-meta` | — |
 
-其他目录：`weekly-reports/` 周报、`shared/` 跨项目共享、`tools/` 自动化脚本。
+其他目录：`weekly-reports/` 周报、`shared/` 跨项目共享（含 `shared/templates/`）、`tools/` 自动化脚本、`coordination/` 多 agent 协调元层、`.skill/` 操作教学。
 
 ---
 
 ## PWSI 架构（Project Wiki with Structured Index）
 
-每个项目按"三层 + 一流 + 一索引"组织：
+每个项目按「三层 + 一流 + 一索引」组织：
 
 | 层 | 文件 | 真相源 | 解决的问题 |
 |----|------|:----:|----------|
@@ -36,18 +78,20 @@
 | **产出**（artifacts） | `artifacts/<slug>.md` | ✓ | 交付物在哪、要点是什么、关联谁 |
 | **知识**（topics） | `topics/<slug>.md` | ✓ | 跨产出的可复用主题、二次创作素材 |
 | **事件流**（log） | `log.md` | ✓ | 项目级决策、跨工作线事件 |
-| **索引**（tracker） | `tracker.md` | ✗ 视图 | 入口；可由脚本从 frontmatter 渲染 |
+| **索引**（tracker） | `tracker.md` | ✗ 视图 | 入口；由脚本从 frontmatter 渲染 |
 
 ### 五条核心原则
 
 1. **Markdown 是真相源** — frontmatter 提供结构、正文提供叙事
-2. **写入期编译 > 查询期检索** — artifacts/topics 是已编译资产
+2. **写入期编译 > 查询期检索** — artifacts / topics 是已编译资产；索引也在 commit 时刷新，不等查询时才建
 3. **派生层只服务快查询** — tracker / `tools/.index.db` / 周报都是视图
 4. **复用现有协议** — AGENTS.md / Skills / GitHub Actions，不发明（外部协作平台按需选用）
 5. **垂直分工** — 每层只解决一个问题
 
----
-
+> **文件模板**见 [shared/templates/](shared/templates/README.md)。
+> **日常工作流**（追踪 / 归档 / 二次创作 / 健康检查 / 时间规范）见 [.skill/pwsi-write/SKILL.md](.skill/pwsi-write/SKILL.md)。
+> **周报**见 [.skill/weekly-report/SKILL.md](.skill/weekly-report/SKILL.md)。
+> **半年自审**见 [.skill/pwsi-review/SKILL.md](.skill/pwsi-review/SKILL.md)。
 ## 推荐项目目录布局
 
 PWSI 三层（worklines / artifacts / topics）+ 一流（log）+ 一索引（tracker）是**元数据层**——记录"做了什么、产出在哪、知识是什么"。真实交付物（PDF / 代码仓 / 工作流导出 / 部署脚本 / 运维凭据等）建议放在以下**辅助目录**，与三层平级。`artifact.location` 字段指向这些目录里的实际文件。
@@ -90,40 +134,14 @@ PWSI 三层（worklines / artifacts / topics）+ 一流（log）+ 一索引（tr
 
 ### Monorepo vs Multi-repo（项目仓自治）
 
-PWSI 支持两种部署模式，**取决于"各项目是否独立 GitHub 托管"**：
+PWSI 支持两种部署模式，取决于「各项目是否独立托管」：**monorepo**（tools/ 只在顶层一份）
+与 **multi-repo**（各项目是独立 git 仓，每个子仓自带 `tools/` 副本，由 `tools/sync_tools.sh`
+单向同步；`.index.db` 因此是双层的）。这是 setup 时的一次性选择，
+完整取舍与同步链见 [README.md «Monorepo vs Multi-repo»](README.md)。
 
-**模式 A · Monorepo**：所有项目在 PWSI 顶层一个 git 仓里。tools/ 只在顶层一份就够，子项目目录不需要自带 tools/。
-**模式 B · Multi-repo**：各项目（example-project / my-app / …）是**独立 GitHub 仓**，嵌套在 PWSI 顶层仓里（参考"嵌套 git 子仓库"段）。每个子项目仓内必须**自带 tools/ 副本**，否则子项目自己的 CI checkout 时看不到顶层 tools/。
-
-模式 B 的同步链：
-
-```
-pwsi-template/tools/  (SOT)
-       │
-       │  sync_tools.sh  单向，include_in_sync=true 的项目才同步
-       ▼
-example-project/tools/  (副本，由 sync_tools.sh 维护)
-my-app/tools/           (同上)
-```
-
-**双层 `.index.db`**：
-
-- **顶层 `tools/.index.db`**：owner 跨项目检索（query.py meta 模式扫所有项目，需要顶层 tools/ + 各项目目录都可见）
-- **子项目 `<proj>/tools/.index.db`**：子项目内开发者 cd 进去后本地检索（query.py single 模式只扫自己），CI 在子项目独立仓内跑 health_check 时也不需要 index 但有 tools/ 副本
-- 两份都 `.gitignored`，query.py 每次跑前自动检查 mtime 重建
-
-同步范围（`sync_tools.sh` 推这些到子项目，刻意不推 git-hooks / weekly_report / external_sync / install_hooks / sync_tools 本身——这些只在顶层用）：
-
-- `health_check.py` / `render_tracker.py` / `query.py` / `project_registry.py` / `README.md`
-- `.github/workflows/health-check.yml`
-
-**如何选模式**：
-
-- 1 个项目 + 个人用 → monorepo（简单）
-- 多个项目 + 私有仓 + 公司 CI/CD → multi-repo（各项目独立 commit 历史 + 独立访问权限 + 独立 CI）
-- 混合（部分公开部分私有）→ multi-repo
-
-example-project 在模板里**默认演示 multi-repo 布局**（自带 tools/ + 自带 workflows）。如果你用 monorepo 模式，把 example-project 的 tools/ 和 .github/ 删掉、改 registry 的 `include_in_sync: false` 即可。
+对 agent 的唯一影响：**改了顶层 `tools/` 或 `tools/git-hooks/` 之后必须跑一次
+`bash tools/sync_tools.sh`**，否则各子仓的副本与 hook 会漂移
+（`health_check.py` 有逐字节对账兜底，会报 WARN）。
 
 ### 真相源 vs 真本体
 
@@ -136,28 +154,35 @@ example-project 在模板里**默认演示 multi-repo 布局**（自带 tools/ +
 `artifact.location` 是"真相源指向真本体"的软引用——指向的文件不存在不阻塞 health_check（只 WARN），因为它可能是嵌套 git / 大 dump / 本地未同步等合理情形。
 
 ---
-
 ## 多 Agent 协作纪律（v4）
 
 > 适用于 Claude Code / Codex CLI / Cursor / 任何在本仓工作的 AI agent。同时使用多个 agent 时，靠**协议**而非**分工**避免冲突。本节优先级与「行为红线」同级。
 
 ### 1. 协调元层 `coordination/`
 
-仅顶层 `project-meta` 仓持有；不进周报、不被 tracker 索引。
+仅顶层 `project-meta` 仓持有；不进周报、不被 tracker 索引、不进派生看板。
 
 | 文件 | 用途 | 改写性 |
 |------|------|------|
 | `active.md` | 当前在跑 agent 登记表 | 可重写 |
-| `handoff/YYYYMMDD-HHmm-<from>-to-<to>[-inquire].md` | agent 间留言（含 inquire 协商类） | 创建后保留 |
+| `handoff/YYYYMMDD-HHmm-<from>-to-<to>[-inquire].md` | agent 间留言（含 inquire 协商类） | 创建后保留；消化后移 `handoff/_archived/`（见下行） |
+| `handoff/_archived/` | 已消化 handoff 归档。**消化判据**：ack 已落账 / 决策已执行 / 被后续 handoff 取代 / `to: owner` 且 owner 已在后续会话给出反馈。由动手 agent `git mv` 归档，**原件保留不删** | 只进不出 |
+| `dialogues/YYYYMMDD-HHmm-<from>-to-<to>.md` | 同步调用对话留档 | 创建后只追加 |
 | `conflicts.md` | 真相源对真相源冲突，由 owner 裁决 | 只追加 |
-| `audit.log` | 全部 agent 入场/离场/写操作流水 | 只追加 |
+| `audit.log` | 全部 agent 入场 / 离场 / 写操作流水 | 只追加 |
+| `_archived/` | 历史过程文件归档（协议协商全文、raw 原件等） | 只进不出 |
+
+> **为什么要 `handoff/_archived/`**：不归档的话，例行任务每天都会重新扫到同一批旧 handoff
+> 并重复 ack。实测先例：一条 handoff 被同一个自动化任务重复 ack 了 12 次。
+> 归档不是删除——原件保留，只是移出「待消化」视野。
 
 ### 2. 入场协议（按任务分级）
 
 判据：本会话是否会改变文件系统 / git / 外部系统状态。任一会改 → **动手类**；都不改 → **只读类**。
 
-- **只读类**（read/grep/git status/答疑不动手）：免登记。
-- **动手类**：必做——`git status` → 读 `active.md` → 扫 `handoff/` 中点名自己的留言 → 在 `active.md` 登记自己（schema 见 `coordination/active.md` 模板）→ 追加 `audit.log` `enter` 条目。
+- **只读类**（read / grep / git status / 答疑不动手）：免登记。
+- **动手类**：必做——`git status` → 读 `active.md` → 扫 `handoff/` 中点名自己的留言 →
+  在 `active.md` 登记自己（schema 见 `coordination/active.md` 模板）→ 追加 `audit.log` `enter` 条目。
 
 ### 3. 写操作的分级 fail-stop
 
@@ -166,14 +191,14 @@ example-project 在模板里**默认演示 multi-repo 布局**（自带 tools/ +
 | **只追加层**（worklines 变更日志 / log.md / deploy runbooks & postmortems / 已完成里程碑） | **严格 fail-stop** + 写 handoff 等对方释放 |
 | **可重写真相源**（worklines 其他段 / artifacts 摘要段 / topics 全文 / shared/*.md） | **协商续行**（见 §4） |
 | **代码 / 配置文件** | 同 §4 + 必须声明 `target_range_planned`（写前粗）+ `target_range_actual`（写后精）；范围交叠 → 停手让 git 3-way merge / 必要时报 owner |
-| **本地派生视图**（tracker / `tools/.index.db` / 周报草稿） | 允许覆盖（派生本就可重生成） |
+| **本地派生视图**（tracker / `tools/.index.db` / 周报草稿 / 看板 JSON） | 允许覆盖（派生本就可重生成） |
 
 ### 4. 协商续行机制
 
 B 想动 A 锁着的可重写真相源 / 代码文件 → **不立即停**：
 
 1. B 在 `coordination/handoff/` 写 `<timestamp>-B-to-A-inquire.md`，说明要改哪段、能否并行
-2. A 在以下**四个时点**强制扫自己的 inquire handoff：(a) 入场登记前 / (b) 开始改新文件前 / (c) 每次 commit 前 / (d) 释放锁前
+2. A 在以下**四个时点**强制扫自己的 inquire handoff：(a) 入场登记前 /(b) 开始改新文件前 /(c) 每次 commit 前 /(d) 释放锁前
 3. A 扫到 → **必须**在 `active.md` 自己的 `replies` 字段追加一行回复，并追加 `audit.log` `handoff_acked` 条目
 4. **不得口头回复后继续写**
 
@@ -182,7 +207,44 @@ B 想动 A 锁着的可重写真相源 / 代码文件 → **不立即停**：
 - `files_locked` 是**协作宣告**，不是事务级互斥锁——同步性最终靠 git
 - 写前确认目标段落归属（红线 8 的「可重写 vs 只追加」清单），命中只追加段只能 append
 - 写完立即从 `files_locked` 移除目标，追加 `audit.log` `write` 条目
-- **commit 颗粒化**：长会话（>30 分钟 或 >5 文件改动）必须**频繁小 commit + 释放锁**。`health_check.py` 扫到持锁 >60 分钟未释放 → 警告
+- **commit 颗粒化**：长会话（> 30 分钟 或 > 5 文件改动）必须**频繁小 commit + 释放锁**。
+  `health_check.py` 扫到持锁 > 60 分钟未释放 → 警告
+
+#### 5a. 自动 commit / push 授权（建议配置，按你的信任度调整）
+
+**PWSI 文档 / 元层仓**（顶层 `project-meta` + 各 PWSI 项目仓）：
+agent 自行判断时机完成 commit + push，**不要反复询问「是否提交 / 推送」**。
+
+**纯代码仓例外**（尤其是绑定了生产 CI/CD 的）：commit / push 前仍须 owner 确认。
+
+自动授权**不豁免任何既有红线**：commit 前 secret 扫描（pre-commit hook + 下方「反复教训」敏感信号段）、
+`[claude]/[codex]/[owner]` 前缀归因、只追加纪律照常适用。**扫描命中即停下来问，这不算「反复确认」。**
+
+#### 5b. agent 的自主处置范围（PWSI 内务）
+
+以下四类**不逐次问 owner**，agent 自行判断后执行，但**必须在 commit body 或变更日志写明判定理由**，
+owner 事后可推翻：
+
+1. **陈旧 / 失效沉淀可直接删除** —— topics / artifacts / 备份残留等，评估后确认「不再有实用价值
+   或已落后于当前状态」即可删，写明判定依据（git 可回溯，删错代价低）
+2. **悬空引用 / 断链直接修复** —— 不逐条问
+3. **`health_check` WARN 的机械清理** —— 派生视图重生成、格式订正、豁免表收编等自主执行
+4. **纯告知类不再写 handoff** —— 「我做完了，告诉你一声」改为会话正文说明 + 必要时 `log.md`
+   一条事实性条目。`handoff/` 只留**真正需要对方做事或裁决**的留言
+
+**明确不在自主范围内**（照旧逐次问 owner）：
+
+- 业务 / 战略选择（路线、范围边界、对外交付物结构）
+- 生产环境操作与凭据相关
+- secret 扫描命中后的语义判断（hook 只降噪，「是不是真凭据」必须人看）
+- 真相源对真相源冲突（`conflicts.md`）
+- **协议文档的措辞订正与纪律降级** —— 契约措辞的改动必须经 owner
+
+> **为什么必须写在契约里。** owner 口头给过的通用授权若只落在 `audit.log` 一条摘要里、
+> `AGENTS.md`/`.skill/`/`shared/` 三处 grep 零命中，读不到那次会话的其他 agent
+> **会把同一个问题再问一遍**。对照组是上面的自动 commit 授权：它进了本节，
+> 此后数月多方 agent 均遵守、owner 未再被问过。
+> **授权进契约 = 永久生效且跨 agent；停在 handoff = 一次性。** 今后通用授权一律回填本节。
 
 ### 6. 离场协议
 
@@ -192,11 +254,13 @@ B 想动 A 锁着的可重写真相源 / 代码文件 → **不立即停**：
 4. 当 intent 中 `next_agent` 非空时 → **强制写 `handoff/`**；其他情况按需
 5. 追加 `audit.log` `exit` 条目
 
-异常中断由下一 agent 标 stale（追加 `discrepancy` audit 条目），**不清理对方未完成的业务改动**——那是 git working tree 上的真东西，由 owner 处理。
+异常中断由下一 agent 标 stale（追加 `discrepancy` audit 条目），
+**不清理对方未完成的业务改动**——那是 git working tree 上的真东西，由 owner 处理。
 
 ### 7. 能力边界声明 + 待补录
 
-sandbox / 网络 / 权限限制使 agent 无法完成原定 intent → **不得静默降级**（红线 1）。在本次回复正文末尾追加固定块：
+sandbox / 网络 / 权限限制使 agent 无法完成原定 intent → **不得静默降级**（红线 1）。
+在本次回复正文末尾追加固定块：
 
 ````markdown
 ---
@@ -209,24 +273,28 @@ YYYY-MM-DD HH:mm | agent:<self> | type:exit  | summary: <本应离场摘要>    
 ```
 ````
 
-下一个**可写**的 agent 入场后**必须**先扫上一轮回复尾部的待补录块、原样补录到 `audit.log`（每条标 `(backfilled-by: <self>)`），然后才进入自己的入场登记。
+下一个**可写**的 agent 入场后**必须**先扫上一轮回复尾部的待补录块、原样补录到 `audit.log`
+（每条标 `(backfilled-by: <self>)`），然后才进入自己的入场登记。
 
 ### 8. `handoff/` 文件 schema
+
+完整模板见 [shared/templates/handoff.md](shared/templates/handoff.md) 与 [shared/templates/inquire.md](shared/templates/inquire.md)。核心字段：
 
 ```markdown
 ---
 from: claude            # claude | codex | owner
 to: codex               # claude | codex | owner | any
 type: handoff           # handoff | inquire
-created: 2026-05-14 16:45
+created: 2026-MM-DD HH:mm
 session_id: <originating session>
 related_files: [path/to/file, ...]
 ---
-
-## 做了什么 / ## 没做完什么 / ## 接手注意
 ```
 
-inquire 类型可简化为单段 `## 询问`。接手 agent 读后追加 `audit.log` `handoff_acked` 条目，原 handoff 文件**保留**作为历史。
+正文三段：`## 做了什么` / `## 没做完什么` / `## 接手注意`。inquire 类型可简化为单段 `## 询问`。
+
+接手 agent 读后追加 `audit.log` `handoff_acked` 条目，原 handoff 文件**保留**作为历史；
+消化后 `git mv` 到 `handoff/_archived/`。
 
 ### 9. 归因纪律（三处足够）
 
@@ -236,8 +304,47 @@ inquire 类型可简化为单段 `## 询问`。接手 agent 读后追加 `audit.
    例：`### 2026-05-14 16:45 | agent:codex | 修复 streaming 死锁`
 2. **`audit.log`** 全流水，单行格式：`YYYY-MM-DD HH:mm | agent:X | type:Y | <payload>`
 3. **`git commit` 前缀**强制 `[claude]` / `[codex]` / `[owner]`
+   - **例外（嵌套子仓 commitlint 兼容）**：当 commit 所在仓自带 husky + commitlint 强制
+     conventional commit 格式（`type(scope): subject`）时，上述前缀会触发 `subject-empty` /
+     `type-empty` 校验失败。此时**主题严格守 commitlint**，agent 归因**降级到 commit body
+     footer 单独一行** `agent: claude|codex|owner`。
+     **严禁 `--no-verify` 绕过 hook**——这是协议冲突的务实降级，不是逃逸通道。
+     检测方式：本地试 commit 收到 `husky - commit-msg script failed` + commitlint 报
+     `subject-empty` 即触发本例外。
 
-> 注：本模板默认 owner 名为 `owner`，可在自己的实例里改为真实身份（例如 `kevin`）。git-hooks 的 commit-msg 校验白名单和 audit 解析都按 owner 这条线走，改名时三处对齐即可。
+#### 📋 agent 名单真相源 —— 增删 agent 的 12 类扩面清单
+
+以上三点是归因**落点**（不变，仍「三处足够」）；这里单独锚定**名单本身**的真相源。
+
+**模板默认名单 = `claude | codex | owner`。** 换成你自己的（例如把 `owner` 改成 `kevin`，
+或加入第三个 CLI）时，下面 **12 类**必须逐处改全——**漏一处即卡死或漏检**：
+
+| # | 落点 | 漏改的后果 |
+|---|------|-----------|
+| 1 | `tools/git-hooks/commit-msg` 前缀白名单 `case` + 报错文案 | 新 agent 的 commit 被拒 |
+| 2 | `tools/git-hooks/pre-commit` 只追加层归因正则 `agent:(…)` + 报错文案 | 新 agent 的变更日志条目被拒 |
+| 3 | `tools/health_check.py` audit-git 对账正则 `^\[(…)\]` | **该 agent 的 commit 永久漏对账**（静默） |
+| 4 | 本文件 §5 / §8 / §9 的身份枚举（自动 commit 段、handoff schema 的 from/to、条目标题与 commit 前缀） | 契约与代码失配 |
+| 5 | `coordination/active.md` 登记块模板注释 | 新 agent 不知道自己该写什么 |
+| 6 | `shared/templates/` 的 handoff / inquire / workline / README | 模板与实际名单失配 |
+| 7 | `tools/draft_session_updates.py` 归因枚举 | 草稿生成漏该 agent |
+| 8 | 各项目 / 代码子仓 `AGENTS.md` 的父契约桥接段与归因枚举 | 子仓 agent 用错名字 |
+| 9 | `.skill/pwsi-write/SKILL.md` 与 `.skill/pwsi-review/SKILL.md` 的写入示例与自审覆盖面 | 教学层过时 |
+| 10 | `shared/agent-sync-call-protocol.md` 与本文件 §14 的调用方 / 被调方名单（**按各 agent CLI 形态单独实测**） | 同步矩阵声称能跑但实际不通 |
+| 11 | `tools/session_reflect.py` 与 `tools/health_check.py` 的会话末 hook 注册面 | 该 agent 的会话末反思静默不生效 |
+| 12 | agent 各自的私有记忆 / 侧车文件（受控刷新；**以 PWSI 真相源为准**，不把侧车记忆当协议真相源） | 单个 agent 的行为与契约漂移 |
+
+**刻意不抽单一配置源**：名单几个月才变一次，配置化的 ROI 为负（见「关键拒绝」的过度工程原则）。
+代价就是这张 12 行的表。缓解办法是**把它固化成可执行回归**——
+`tools/tests/test_agent_identity.py` 逐类断言，今后再加 agent，先跑它看哪一类会红。
+
+> **纳入判据**：名单里的 agent 不是「能被调起的问答端点」，而是**完整平权 agent**——
+> 判据是它能否加载并执行顶层契约（实测：新 CLI 主动读了 `AGENTS.md` 并正确复述 §2 入场四动作）。
+>
+> **移除判据**：某个 agent 的 runtime 不在本机了（卸载 / 换机器），但历史 append-only 条目
+> 与既有 commit 里还有它的归因 → **保留归因身份不删**，否则历史与白名单失配。
+> 代价是它的 hook 检查恒走跳过分支、相关同步边标**「不可测」而非「未验证」**——
+> 这两个词不能混：前者是环境事实，后者是待办。
 
 ### 10. `audit.log` 条目枚举（6 类）
 
@@ -247,28 +354,67 @@ inquire 类型可简化为单段 `## 询问`。接手 agent 读后追加 `audit.
 | `exit` | 离场撤登记 |
 | `write` | 一次写文件操作 |
 | `discrepancy` | 发现派生视图不一致但未升级为 conflict（已重生成派生视图） |
-| `capability_decline` | 因 sandbox/网络/权限限制声明做不到某动作 |
+| `capability_decline` | 因 sandbox / 网络 / 权限限制声明做不到某动作 |
 | `handoff_acked` | 接手他人 handoff 后的确认 |
 
 ### 11. 冲突分级
 
-- **本地派生视图**不一致 → 发现 agent 直接重生成，不进 `conflicts.md`
-- **外部派生**（Notion / Linear / Jira 等同步面）不一致 → 按「日常工作流 E」段「合法来源」核查后再同步；权限/来源不足 → `capability_decline` + 标 `⚠️ 同步失败` + owner 裁决
-- **真相源对真相源**不一致 → 进 `conflicts.md` 严格只追加，由 owner 裁决：每条新冲突一个 H3 段；裁决后**在原 H3 下方追加 H4 `#### ... resolved` 段**（H3 本身不动）。`pre-push` hook 扫每个 H3，若下方没有 H4 resolved → 拦截 push。**任何 H3 永远不删不移**。
+- **本地派生视图**（tracker.md / 看板 JSON / weekly-reports/* / `tools/.index.db`）不一致
+  → 发现 agent 直接重生成，**不进** `conflicts.md`（进 `audit.log` 一条 `discrepancy`）
+- **真相源对真相源**不一致 → 进 `conflicts.md` 只追加，由 owner 裁决
+
+`conflicts.md` 是**严格只追加**的：H3 条目不删不移，裁决方式是在其下方追加
+`#### … resolved` 段。`pre-push` hook 与 `health_check.py` 都按这个规则识别未裁决条目。
 
 ### 12. 真冲突 + race window 兜底
 
-1. **同时入场 race**：A 加锁后 1 分钟内看到 `active.md` 出现 B 的同文件锁 → **时间戳后者主动撤锁**（礼让原则），撤回后写 inquire
-2. **绕过协议的外部写**（owner 手动 / IDE / 外部 CI / 其他工具）导致 git merge conflict → **停手让 owner 解决，不擅自合并**
-3. **协议是君子约定不是事务**——Markdown 锁 + git working tree 不提供互斥语义。极端并发的最终防线是 git 3-way merge + owner 仲裁。agent 不得误以为协议保证了并发安全
+1. **同时入场 race**：A 加锁后 1 分钟内看到 `active.md` 出现他人对**同一文件**的锁
+   → **按各自 `started` 时间戳排序，只有最早的一个保留持锁，其余全部主动撤锁**。
+   撤回方写 inquire 协商接入时机。
 
-### 13. 工程兜底（三层）
+   > 这是礼让原则的 N≥3 推广，**不是** pairwise 的「看到谁就撤」——
+   > 三方及以上同时撞同一文件时，pairwise 规则会让两方互撤或全部撤空。
+   > 正确语义是**全局收敛到最早的一名**：第 2 / 3 / … 名都撤。
+
+2. **绕过协议的外部写**（owner 手动 / IDE / CI / 定时器 / 其他工具）导致 git merge conflict
+   → **停手让 owner 解决，不擅自合并**。
+3. **协议是君子约定不是事务** —— Markdown 锁 + git working tree 不提供互斥语义。
+   极端并发的最终防线是 git 3-way merge + owner 仲裁。
+   **agent 不得误以为协议保证了并发安全。**
+
+### 13. 工程兜底（四层）
 
 | 层 | 说明 |
 |----|------|
-| 软约定 + AGENTS.md 明示（本节） | 协议主体 |
-| `tools/git-hooks/`（pre-commit / commit-msg / pre-push） | 自动校验；用 `bash tools/install_hooks.sh` 安装到顶层 `project-meta` 仓 |
-| `tools/health_check.py` 扩展（active 僵尸 / 持锁>60 分钟 / conflicts 未决 / audit 与 git log 对账 / 待补录块未消化） | `check_coordination()` 函数 + 集成到 main，meta 模式跑 |
+| **① 软约定 + AGENTS.md 明示**（本节） | 协议主体 |
+| **② `tools/git-hooks/`**（pre-commit / commit-msg / pre-push） | 自动校验；`bash tools/install_hooks.sh` 安装。**版本随 `tools/sync_tools.sh` 分发——tools/ 或 git-hooks/ 有更新必须跑一次 sync** |
+| **③ `tools/health_check.py`** | 结构组 + 运营组两节输出（见下） |
+| **④ 会话末 hook + `tools/session_reflect.py`** | 会话结束时扫 capability_decline 归档、audit 增量、新工作线缺里程碑 |
+
+**③ `health_check.py` 覆盖面**：
+
+- *结构组*：三层一致性 / 时效性 / 孤儿 / 矛盾 / 断引用
+- *协作组*：active 僵尸 / 持锁 > 60 分钟 / conflicts 未决 / audit-git 按时间窗对账 /
+  待补录块未消化 / audit.log 格式 lint + `enter`·`exit` 缺 session 检测 /
+  **子目录 AGENTS.md 桥接段完整性** / 会话末 hook 注册存在性 /
+  **各仓 `.git/hooks` 与 `tools/git-hooks/` 逐字节对账**（抓 sync 漂移）
+- *运营组*：正式周报新鲜度（**不被 drafts 遮蔽**）/ drafts 堆积 /
+  paused·blocked 复核到期（`next_review` 字段）/ 看板数据新鲜度。
+  `--structural` 旗标可跳过运营组。
+
+  > **为什么运营组要单独分节**：0 结构 WARN ≠ 管理健康。
+  > 三层结构可以完全自洽，同时周报三周没写、两条 blocked 工作线挂了两个月没人复核。
+  > 这两类问题的处置方式完全不同，混在一张列表里会互相淹没。
+
+**④ 会话末 hook 的注册面**：各 CLI 机制不同（Claude Code 的 `Stop` hook、
+其他 CLI 的 `SessionEnd` / `on_session_end`），但都跑**同一个 agent-agnostic 的
+`session_reflect.py`**（ROOT 自定位、session_id 游标分键、拿不到则回退 `_global`）。
+hook 配置多在用户目录、**不进 git、换机器会丢** —— 掉线由 ③ 的注册存在性检查兜底。
+
+> ⚠️ **CI 覆盖边界（如实声明）**：`.github/workflows/health-check.yml` 跑在只含元层的
+> checkout 上。如果你的项目目录被 `.gitignore` 排除或是独立仓，**远端 CI 只能检查
+> `coordination/` + `shared/` + `tools/`**；worklines / tracker 等项目级检查仅本地跑
+> `health_check.py` 时有效。别把 CI 的绿灯当成项目层也健康。
 
 #### 13a. 哪些纪律是自动强制的，哪些靠 agent 自律
 
@@ -276,87 +422,142 @@ inquire 类型可简化为单段 `## 询问`。接手 agent 读后追加 `audit.
 
 - 只追加层条目缺 agent 归因（pre-commit 拦）
 - commit message 缺 `[claude]/[codex]/[owner]` 前缀（commit-msg 拦）
+- staged diff 命中凭据 / 内网 IP 模式（pre-commit 拦）
 - active.md 未撤登记 push（pre-push 拦）
 - conflicts.md 有未裁决 H3（pre-push + health_check 拦）
-- 派生视图（tracker）未渲染（pre-commit 自动渲染 + CI --check 验）
-- 时效性 / 孤儿 / 断引用（health_check WARN / ERROR）
+- 派生视图（tracker / 索引）未渲染（pre-commit 自动渲染 + CI `--check` 验）
+- 时效性 / 孤儿 / 断引用 / 桥接段缺失 / hooks 分发漂移（health_check WARN / ERROR）
 
 **靠 agent 自律（脚本不强制）**：
 
-- §3 代码 / 配置写 `target_range_planned/actual`——schema 校验复杂度高，定位为软约定
-- §4 inquire handoff 必须被 ack——校验未 ack 假阳性多（agent 可能正在多文件操作中），定位为 agent 主动遵守
-- §7 deferred 块的下一 agent 补录——主流程是 agent 自己 append `(deferred:)` 到 audit.log，health_check 已扫；如果 agent 把 deferred 写到 chat / dialogue 而不是 audit.log，那本来就是协议外用法
-- 只追加层的"改写/删除历史条目"——pre-commit 不检测，靠 code review + git history blame 兜底（假阳性场景：reformat / 重命名）
+- §3 代码 / 配置写 `target_range_planned/actual` —— schema 校验复杂度高，定位为软约定
+- §4 inquire handoff 必须被 ack —— 校验未 ack 假阳性多（agent 可能正在多文件操作中）
+- §7 deferred 块的下一 agent 补录 —— 主流程是 agent 自己 append 到 audit.log，health_check 已扫
+- 只追加层的「改写 / 删除历史条目」—— pre-commit 不检测，靠 code review + git blame 兜底
+- 红线 5「路径 ≠ 记录」—— 纯语义，无法机器判定
 
-**为什么不全部脚本强制**：
+**为什么不全部脚本强制**：强制更多 = 更多假阳性 = agent 与 owner 都疲劳。
+当前选择「高确定性约束 + 关键时点拦截」，把模糊语义留给 agent 自律 + owner 偶尔 code review。
+某项软约定反复出问题，再考虑加自动化校验——或者**如实降级它**
+（先例：`related_artifacts` 反向回填从强制降为建议，因为它执行率只有 2/3 且没有任何 lint 兜底。
+一条没人守也守不住的纪律，不如如实降级）。
 
-强制更多 = 更多假阳性 = agent 与 owner 都疲劳。当前选择"高确定性约束 + 关键时点拦截"，把模糊语义留给 agent 自律 + owner 偶尔 code review。如果某项软约定反复出问题，再考虑加自动化校验。
+### 14. Agent 间反向同步对话
 
-### 14. Agent 间反向同步对话（v1.1，**非对称**）
+完整规则见 [shared/agent-sync-call-protocol.md](shared/agent-sync-call-protocol.md)。本节定义能力的方向边界。
 
-完整规则见 [shared/agent-sync-call-protocol.md](shared/agent-sync-call-protocol.md)。本节定义同步对话能力的方向边界。
+> **接入第 N 个 agent 时怎么补方向矩阵**（有向边 = N×(N-1)，每条必须单独实测）
+> 与**反向调用的两类共性障碍**（sandbox 阻 child outbound network / 凭据在 keychain 子进程读不到）
+> 见该文档 §9 与 §10——细节留在那里，本节只定边界。
 
-**核心非对称（实测决定）**：
+**模板默认只保证 `claude → codex` 一条边**（`codex exec -C <project> -s <sandbox> --skip-git-repo-check`，多次实测可用）。
+反向 `codex → claude` 走 §4 的**异步 inquire handoff**——不是 workaround，
+而是协议本身为「撞锁 / 对方不在线 / 环境受限」预设的机制。
 
-| 方向 | 调用方式 | 状态 |
-|------|---------|------|
-| **claude → codex** | **同步**（`codex exec -C <project> -s <sandbox> --skip-git-repo-check`） | ✓ 已验证可用 |
-| **codex → claude** | **异步**：codex 写 `coordination/handoff/YYYYMMDD-HHmm-codex-to-claude-inquire.md`（§4 inquire handoff），主 claude session 下次入场扫到并 `handoff_acked` 后回应 | 同步路径**不可用**（双层障碍，见下） |
+#### 同步调用仍不能绕过协作协议
 
-**为什么非对称（双层障碍）**：
-
-1. **Codex sandbox 阻 child outbound network**：`codex exec` spawn 的 child shell 在 `read-only` 和 `workspace-write` 模式下均拒绝 outbound network connections（实测 child `claude -p` 返 `API Error: Unable to connect to API (FailedToOpenSocket)`，超时约 175s）。唯一绕开 = `--dangerously-bypass-approvals-and-sandbox`（Codex 自标 "EXTREMELY DANGEROUS"），不采用——放弃 Codex spawn-time isolation 不值。
-2. **Anthropic OAuth 合规灰色地带**：subscription OAuth token 通过 Codex spawn 给 Claude Code child 调用 Anthropic API，是 third-party harness routing 灰色区。**异步路径零合规风险**——token 不离开主 shell，Codex 进程从不接触凭证。
-
-**协议设计对齐**：异步路径完全用 §4 协商续行机制（inquire handoff），不是 workaround——这是协议本身为"撞锁/对方不在线/环境受限"场景预设的机制，非对称是协议设计的自然延伸。
+- 撞到对方 `files_locked` 的文件时仍走 §4 的异步 inquire handoff
+- 让被调方动手写文件 / 起服务 / 改 git 状态时，被调方必须按动手类 agent 走入场、锁、audit、离场
+- 只读问答可直接同步调用，不必登记被调方
+- 调用方必须把对话过程落档到 `coordination/dialogues/YYYYMMDD-HHmm-<from>-to-<to>.md`
+- **链总深度 ≤ 2 且禁成环**（A→B→C 可；A→B→A、A→B→C→A 不可）——
+  三人及以上协作下防互问递归与多元环
 
 ---
 
 ## 反复发生的教训（业务红线，agent 间共享）
 
-> 本段示范如何把反复踩坑的教训迁到 agent 协议层。各占位需要替换为你自己的真实教训。
+> 所有 agent 必须读到并执行；新教训通过 PWSI 自审或会话末 hook 提议沉淀。
+>
+> **教训不能只写进某个 agent 的私有记忆**——那样其他 agent 会在同一个坑里重摔。
+> 判据：这是「某个 agent 的习惯问题」还是「任何 agent 都会踩的坑」？后者一律提级到本段。
+>
+> 前三条是**占位示例**，替换成你自己的；第四条**通用**，建议保留。
 
-### 示例 · 周报"本周工作"必须多源交叉核对
+### 示例 · 周报「本周工作」必须多源交叉核对
 
-生成周报"本周工作"段时不能只扫单一来源，必须**同时核对多源**：
+生成周报「本周工作」段时不能只扫单一来源，必须**同时核对多源**：
 
-1. 各项目 `tracker.md` 中本周日期范围内的日志条目
-2. 各项目 `tracker.md` 「📅 关键里程碑」表中目标日期落在本周的条目（任何状态 🔲/✅/⏳）
-3. 外部任务 DB（Notion / Linear / Jira）中截止日期落在本周的任务（任何状态）
+1. 各项目 `worklines/*.md` 与 `log.md` 中本周日期范围内的变更日志条目
+2. 各项目 `worklines/*.md`「关键里程碑」表 + `tracker.md`「项目级里程碑」表中日期落在本周的条目（**任何状态** 🔲/✅/⏳）
+3. 派生看板 / 外部任务系统中本周窗口的条目（**可选源**，没有就跳过）
 
 只要后两者有命中，就**主动向 owner 确认**「这件事本周是否发生」，不因日志没记就默认没发生。
+worklines 状态变为 `done` 时**立刻回查**它是否需要作为一条「本周工作」写入周报。
+
+**Why**：真实事故——某周的重大验收里程碑当天完成、里程碑表里明明写着，
+但因为没人往变更日志里记，只扫日志的周报把它整个漏掉了。已知事件却未回补。
 
 ### 示例 · 博文产出不反向影响工作线
 
-博文 / 对外分享 / 科普类产出 ≠ 工作线交付物。**默认不写入 workline 状态、不改"下一步"字段、不在交付总结里给参与人派活**。
+博文 / 对外分享 / 科普类产出 ≠ 工作线交付物。
+**默认不写入 workline 状态、不改「下一步」字段、不在交付总结里给参与人派活。**
 
-- 如确有工作线背景：最多在 tracker 加一条事实性日志，**不带**"建议某某基于此推进"这种动作项
-- 涉及他人的节奏调整必须等 owner 显式安排，agent 不预设人员动作
+- 如确有工作线背景：最多在 tracker 加一条事实性日志，**不带**「建议某某基于此推进」这种动作项
+- 派生看板只在 worklines frontmatter 状态 / 进度 / 阻塞真正变化时反映，博文发布本身不构成变化
+- 涉及他人（同事、实习生、合作方）的节奏调整必须等 owner 显式安排，**agent 不预设人员动作**
 
-### 示例 · 测试机本地 override 不可上生产
+**Why**：真实事故——博文发布后 agent 自作主张在 tracker 加了「建议某某本周按博文某节起手」，
+直接违背了 owner 让那位同事独立思考方案的安排。
 
-测试机为了与本地其他服务共存而做的端口 / 配置改动（端口 remap、debug flag、临时凭据等），**绝不**复制到生产。任何"对齐配置"任务必须**逐项核对**而非整体覆盖。
+### 示例 · 测试环境本地 override 不可上生产
+
+测试机为了与本地其他服务共存而做的端口 / 配置改动（端口 remap、debug flag、临时凭据等），
+**绝不**复制到生产。任何「对齐配置」/「基于测试机经验调整生产」任务必须**逐项核对**而非整体覆盖。
+
+**How to apply**：在测试环境配置文件里用显眼注释包裹这类改动
+（`### TEST-ONLY OVERRIDE — 生产环境严禁应用以下任何配置 ###`），同目录留一份未改动的生产克隆备份。
+agent 在「对齐配置」任务里看到这类标记 → **跳过它们**，并提醒 owner 这是 test-only。
+
+### commit 任何配置 / 凭据相邻内容前必须 diff 扫敏感信号
+
+commit 涉及配置文件、环境变量、连接串、audit / handoff 流水的改动前，**必须先 `git diff --cached` 逐行扫**：
+内网 / 公网 IP、端口拓扑、`password` / `passwd` / `secret` / `api-key` / `token` 类赋值、
+Bearer 头、数据库连接串。**命中即停，向 owner 确认后再提交——即使该次 commit 已被批量授权。**
+
+生产 IP / 端口 / 拓扑细节一律落各项目 `deploy/`（有 deploy 红线护栏），
+`coordination/` 层与对外材料只留指针引用。
+
+**Why**：两起真实事故——批量授权下把含内网 IP 与 ApiKey 的配置 commit 上了公司远端（已撤回）；
+`audit.log` 流水里出现过明文生产 DB 密码（按 append-only 原样保留，只能堵后续）。
+
+`tools/git-hooks/pre-commit` 带 staged-diff secret 扫描兜底，但**hook 只能拦模式匹配，
+语义级判断仍靠本条**。反过来也成立：hook 报警不等于真泄漏，
+误报时 `--no-verify` 并在 commit body 注明理由——但那个判断是**人的**，不是 agent 的。
 
 ---
 
 ## 行为红线
 
 1. **不得静默降级方案。** owner 选了方案 A 就完整执行 A，不得自行简化。认为可简化，先问。
-2. **不得擅自删除已有内容。** 改写提示词/代码/文档时保留所有已有内容。认为冗余应删，先问。
+2. **不得擅自删除已有内容。** 改写提示词 / 代码 / 文档时保留所有已有内容。认为冗余应删，先问。
 3. **不得遗漏项目。** 周报、规划、状态回答必须覆盖所有活跃项目，不能只看当前子目录。
 4. **改动前先验证。** SQL 连数据库跑、YAML 用解析器校验、提示词改完对照源文件。不验证就提交 = 埋雷。
-5. **路径 ≠ 记录。** owner 提到目录/文件时，必须读取内容理解实质工作成果，不能只登记路径。
-6. **部署相关产出必须落到 `<project>/deploy/`。** 测试机/生产机上做的任何配置变更、临时修补、操作步骤，**当天**反向落到 `<project>/deploy/` 对应文件（envs/ / compose/ / runbooks/ / postmortems/）。生产部署严禁现场登机改文件——一切差异通过 `deploy/` 模板预制好。
+5. **路径 ≠ 记录。** owner 提到目录 / 文件时，必须读取内容理解实质工作成果，不能只登记路径。
+6. **部署相关产出必须落到 `<project>/deploy/`。** 测试机 / 生产机上做的任何配置变更、临时修补、
+   操作步骤，**当天**反向落到 `<project>/deploy/` 对应文件（`envs/` / `compose/` / `runbooks/` / `postmortems/`）。
+   生产部署严禁现场登机改文件——一切差异通过 `deploy/` 模板预制好。
 7. **工作线对外引用一律用 slug**（`workline-foo` / `service-bar` 等），不用字母编号 A/B/C。
+   历史日志中的旧编号保留不动，新增内容只用 slug。
 8. **可重写 vs 只追加纪律**：
-   - **可重写**：frontmatter / 工作线"当前状态"段 / "下一步"段 / "阻塞"段 / tracker 索引视图 / artifact 要点段
-   - **只追加（禁止改写历史条目）**：worklines 的"变更日志"段 / `log.md` / `deploy/runbooks/postmortems/` / 关键里程碑表中的已完成条目
+   - **可重写**：frontmatter / 工作线「当前状态」段 /「下一步」段 /「阻塞」段 / tracker 索引视图 / artifact 要点段
+   - **只追加（禁止改写历史条目）**：worklines 的「变更日志」段 / `log.md` /
+     `deploy/runbooks/` / `deploy/postmortems/` / 关键里程碑表中的已完成条目 / `conflicts.md` / `audit.log`
    - 需要订正 → 追加新条目说明，不动旧的
 9. **真相源 vs 派生视图**：
-   - 真相源：`worklines/<slug>.md` / `artifacts/<slug>.md` / `topics/<slug>.md` / `log.md` / `shared/shared-components.md`
-   - 派生视图：`tracker.md` / `weekly-reports/*` / 外部 DB / `tools/.index.db`
+   - 真相源：`worklines/<slug>.md` / `artifacts/<slug>.md` / `topics/<slug>.md` / `log.md` /
+     `shared/shared-components.md` / `shared/templates/*.md`
+   - 派生视图：`tracker.md` / `weekly-reports/*` / 看板 JSON / `tools/.index.db`
    - 视图错了重新生成；真相源出错才需要小心修
-10. **不得在多处复述工作线状态**。状态只在 worklines/<slug>.md frontmatter + "当前状态"段写一次。tracker 表里的"状态列"是渲染来的，不是手写真相。
+10. **不得在多处复述工作线状态。** 状态只在 `worklines/<slug>.md` frontmatter +「当前状态」段写一次。
+    tracker 表里的「状态列」是渲染来的，不是手写真相。
+11. **顶层 AGENTS.md 与子目录 AGENTS.md 之间不得删改对方约定。**
+    子目录 AGENTS.md 只补充本地约定，**不删不改不替换**顶层「多 Agent 协作纪律 / 行为红线 / 反复教训」三段；
+    顶层不内嵌项目专属红线（具体机器的端口细节、某项目的部署禁忌等，迁入对应子目录 AGENTS.md）。
+    - **顶层显式保留的例外**：§9 的 commitlint footer 例外全文——它是 commit 归因机制**本身**的
+      组成部分，子层复述时回链至此，修订时以 §9 为真相源同步两处。
+    - 例外要**显式列出来**。模板 v0.1.0 曾出现「顶层声称某段已迁出、实际仍内嵌」的自相矛盾，
+      两处各说各话半年没人发现。
 
 ---
 
@@ -364,199 +565,53 @@ inquire 类型可简化为单段 `## 询问`。接手 agent 读后追加 `audit.
 
 涉及具体项目工作时：
 
-1. 先读该项目的 `<project>/tracker.md`（约 100-150 行索引视图）
+1. 先读该项目的 `<project>/AGENTS.md`（项目入口，如果有）和 `<project>/tracker.md`（约 100-150 行索引视图）
 2. 按需读对应 `worklines/<slug>.md` 取详细上下文
 3. 不确定涉及哪个项目时，先读本目录 `README.md`
+4. **代码子仓**有独立 AGENTS.md 的，先读
 
----
+### 查询优先（query-first）
 
-## 日常工作流（PWSI 版）
+动文档 / 代码前**先查已编译索引、再 grep**——这是核心原则 2「写入期编译 > 查询期检索」的执行面，
+省 token、少 tool call：
 
-### A. 日常追踪
-做完产出 → 更新 `worklines/<slug>.md`：
-- frontmatter 的 `status` / `phase` / `updated` 按需改写
-- "当前状态" / "下一步" / "阻塞" 段按需重写
-- "变更日志" 段**追加**新条目（标题 `### YYYY-MM-DD HH:mm | agent:X | 摘要`，正文用业务语言不是 git diff）
-- 必要时追加 `log.md`（如果是跨工作线决策）
-
-### B. 产出归档
-完成一份产出 → 在 `artifacts/` 下创建 `<slug>.md` 元卡：
-- frontmatter 含 `type` / `location` / `created` / `related_worklines` / `related_artifacts`
-- "摘要" 段（3-5 行）+ "关键内容"段（可被二次创作引用的要点）+ "关联"段
-- 在相关 worklines 的 frontmatter `related_artifacts` 列表中追加该 slug
-
-### C. 二次创作 query 模式（核心）
-"基于 X 写论文/专利/报告 Y" 这类请求：
-
-1. 读 `tracker.md` → 找相关工作线 slug
-2. 读 `worklines/<slug>.md` 取工作线全貌
-3. grep `artifacts/*.md` frontmatter `related_worklines` 含相关 slug → 拿到关联 artifacts
-4. 读 `topics/*.md` frontmatter `sourced_from` 与 artifacts 有交集的主题
-5. **按需**读 artifact `location` 字段指向的本体文件（不默认全读）
-6. 合成草稿
-7. **沉淀回写**：新产出 → 新 `artifacts/<slug>.md`；过程提炼的可复用概念 → 新 `topics/<slug>.md`；既有 topic 追加 `used_by`；`log.md` 记录创作动作
-
-### D. 健康检查
-定期跑 `tools/health_check.py`，检查 5 类问题：
-- 一致性（worklines frontmatter ↔ 外部 DB ↔ tracker 索引）
-- 时效性（>30 天未更新且非完成的工作线）
-- 孤儿（artifact 引用的 slug 不存在 / worklines 没在 tracker 列出）
-- 矛盾（同一 slug 状态在多处不一致）
-- 断引用（artifact `location` 指向的文件不存在）
-
-### E. 外部同步（可选，跳过即可）
-
-> **本段完全可选**。PWSI 自闭环跑得通；如果你不用任何外部协作平台（Notion / Linear / Jira / Asana / ClickUp / Trello / Monday 等），直接跳过本段。
-> 真相源永远在本地 markdown + git，外部系统只是派生层。
-
-如果你**确实**需要把 PWSI 状态推到某个外部平台：
-
-- 更新完 worklines/log 后，通过对应 MCP 同步推送
-- ID 映射建议放在 `shared/external-sync-map.md`（按需创建；具体平台可命名为 `notion-sync-map.md` / `linear-sync-map.md` 等）
-- 推荐通过 agent 的 MCP 工具手动调用，而不是写自动化脚本——OAuth 凭据管理简单 + 映射歧义现场判断
-
-**外部任务 DB 管理规则（如果你启用了外部同步，建议严格遵守）**：
-- **合法来源（仅限以下两种）**：① 周报"下周计划"中的条目 ② tracker 关键里程碑中有明确日期的事件。worklines 中的"下一步"是 agent 工作备忘，不得直接作为创建任务的依据
-- **一致性约束**：任务 DB、周报下周计划、tracker 里程碑（已实质上等价于 worklines 里程碑聚合）三处必须互相一致
-- **状态联动**：当工作线状态变为 `done` 时，必须同步将该工作线下所有关联任务标记为"已完成"并填写完成日期
-- **生成周报时的校验**：必须检查任务 DB，将上周未完成的任务纳入下周计划考量
-- 外部同步失败不影响本地更新，标注 `⚠️ 同步失败` 待下次重试
-
-### F. 时间规范
-建议固定一个时区（例如北京时间 UTC+8 / 美东时间 America/New_York），精确到分钟。阻塞标 `🔴 阻塞于 YYYY-MM-DD`，解除标 `🟢 解除于 YYYY-MM-DD`。
-
----
-
-## 文件模板
-
-参见 `templates/` 目录的可直接拷贝模板。下面只列简化版用于速查。
-
-> **frontmatter 解析限制**：tools/ 内的脚本用纯 stdlib 实现，仅支持 YAML 子集——
-> 字符串 / 数字 / 布尔 / **inline list**（`[a, b, c]`）。
-> **不支持**多行 list 块（`-` 起手）、嵌套 dict、`|` `>` block scalar。
-> 写 frontmatter 时坚持 inline list 即可避免被脚本忽略。
-
-### worklines/<slug>.md
-```markdown
----
-slug: workline-foo
-display: 工作线 Foo 显示名
-project: example-project
-status: active           # active | paused | blocked | done | archived
-priority: P0
-phase: 当前阶段 → 下一阶段
-started: 2026-05-15
-updated: 2026-05-15
-deps_on: []
-deps_blocks: []
-related_artifacts: []
-related_topics: []
----
-
-## 当前状态
-（一段话，3-5 行）
-
-## 下一步
-- [ ] ...
-
-## 阻塞项
-- 🔴 ...
-
-## 关键里程碑
-| 里程碑 | 日期 | 状态 |
-|--------|------|------|
-
-## 变更日志（倒序，不可变）
-### YYYY-MM-DD HH:mm | agent:owner | 摘要
-正文（业务语言）
-```
-
-### artifacts/<slug>.md
-```markdown
----
-slug: artifact-foo
-type: report          # report|code|workflow|spec|dataset|doc|paper|media|system
-title: 产出标题
-project: example-project
-location: docs/path/to/file.pdf
-created: 2026-05-15
-status: final
-related_worklines: [workline-foo]
-related_artifacts: []
-tags: []
----
-
-## 摘要
-（3-5 行）
-
-## 关键内容（可被二次创作直接引用）
-- ...
-
-## 关联
-- 来源工作线：...
-- 后续衍生：...
-```
-
-### topics/<slug>.md（实战驱动创建，不预先建空）
-```markdown
----
-slug: topic-foo
-type: topic
-title: 主题标题
-project: example-project
-status: living        # living | stable | archived
-sourced_from: [artifact-foo]
-used_by: []
-last_synthesized: 2026-05-15
----
-
-## 主张 1：...
-**主张**：...
-**证据**：（引用 artifact slug + location 路径）
-**适用场景**：...
-```
-
----
-
-## Agent Skills（可选）
-
-如果你用的 agent CLI 支持 skill 机制（Claude Code 的 `.skill/` / Codex 的 `~/.codex/skills/` / Cursor 的 rules 等），可以把 PWSI 的常用工作流封装成 skill 让 agent 自动触发。
-
-模板提供 `templates/skill.md` 作为起手模板。常见 skill 拆分（按你需要建）：
-
-- **work-tracking**：识别 "进展" / "工作线" / "下一步" 类 owner 输入 → 调度到 worklines/<slug>.md 更新
-- **weekly-report**：识别 "周报" / "本周" / "上周" → 跑 `generate_weekly_report.py` + 三源核对
-- **二次创作 query**：识别 "基于 X 写论文 / 报告 Y" → 跑 `tools/query.py --workline <slug> --full` 拿全上下文
-- **external-sync**：识别 "同步到 Notion / Linear / Jira" → 通过对应 MCP 工具手动同步
-
-skill 不是 PWSI 必需——AGENTS.md / coordination / 三层结构都可以脱离 skill 单独工作。
-
-## 周报及其他低频操作
-
-周报由 `tools/generate_weekly_report.py` 生成草稿，owner 编辑后定稿。
-
-**周报生成时（PWSI 版）**：
-- "本周工作"段 = 各项目 worklines/*.md 中本周时间范围的"变更日志"条目按项目分组
-- "下周计划"段 = 各 worklines/*.md 的"下一步"段聚合
-- 必须与任务 DB 多向一致（详见日常工作流 E）
+- **PWSI 文档**（worklines / artifacts / topics / log）→ 先 `python3 tools/query.py "关键词"`
+  （位置参数，**无 `--keyword` 旗标**；或 `--workline <slug>` / `--artifact <slug>` / `--ready` / `--stats`），
+  命中不足再 grep。详见 [.skill/pwsi-write/SKILL.md](.skill/pwsi-write/SKILL.md)「查询优先」段。
+- **嵌套代码仓**的符号 / 调用关系 / 改动影响 → 用代码图谱类 MCP（codegraph 等），命中不足再 grep/read。
+  这类索引是**可随时重建的本地派生视图**，建议进各代码仓的 `.git/info/exclude` 本地忽略
+  （比改 tracked `.gitignore` 干净）。
+  ⚠️ 单实例 MCP 若把 `--path` 钉死在某一个仓，对**其他仓**的查询会返回错仓的图——
+  同业务域的同名符号极易误命中。扩展前先给每个仓各自建索引。
 
 ---
 
 ## 技术环境速查（占位）
 
-| 资源 | 位置 |
-|------|------|
-| <数据库 / 工具 / 平台> | <路径或 URL> |
+把常用的本地路径 / 服务端口 / 数据库连接方式列在这里，详细索引放
+[shared/external-resources.md](shared/external-resources.md)。
 
-完整路径索引可建 `shared/external-resources.md`。
+> ⚠️ **只放非敏感的定位信息**（「四库 PostgreSQL 在 Docker，容器名 X」这种）。
+> 生产 IP / 端口拓扑 / 凭据一律落各项目 `deploy/`，本文件与 `coordination/` 只留指针。
 
 ---
 
-## 关键拒绝（架构层面）
+## 关键拒绝（架构层面，不再讨论）
 
-这一段记录"被明确不采用"的架构选项，避免反复讨论。占位示例：
+把「已评估过、明确不做」的架构选择记在这里。价值不在拒绝本身，而在**省掉每隔几个月的重复提案**。
 
-- ❌ Agent memory framework（对单人 / 小团队场景过度工程）
-- ❌ Graph-RAG（当前规模 ROI 为负）
-- ❌ Git submodule 管理嵌套仓库（嵌套 git + .gitignore 已够）
-- ❌ Topics 预先建空（实战驱动）
+- ❌ **专用 agent memory framework**（Beads / Letta / Mem0 / Zep 等）——
+  对单人 / 小团队场景过度工程。PWSI 的「记忆」就是 git 里的 markdown。
+- ❌ **graph-RAG**（NodeRAG / GraphRAG / HippoRAG 等）——在个人知识库的规模下 ROI 为负；
+  FTS5 + 写入期编译已经够用。
+- ❌ **git submodule 管理嵌套代码仓**——commit pinning 与多远程协作摩擦大，嵌套 + `.gitignore` 更轻。
+- ❌ **git-lfs**——除非你真的有大二进制资产。
+- ❌ **预先建空 topics**——知识沉淀是实战驱动的，空壳只会变成永远不填的 TODO。
+- ❌ **把可复用专家知识（部署 runbook / 操作教学 / 工作流细节）塞进 AGENTS.md**——
+  会拖累每次会话的加载量。它们的家是 `.skill/` 和各项目的 `deploy/`。
+
+**过度工程原则**：任何「抽一层配置 / 引一个框架」的提案，先算它多久变一次。
+几个月才变一次的东西，配置化的 ROI 通常是负的——宁可写一张清单 + 一个回归测试
+（见 §9 的 12 类扩面清单）。
+
+拒绝项**不是永久的**：`.skill/pwsi-review/` 的半年自审第 6 步会逐条复核时效性。

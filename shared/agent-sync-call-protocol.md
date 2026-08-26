@@ -1,4 +1,4 @@
-# Agent 间反向同步对话协议（v1.1）
+# Agent 间反向同步对话协议（v1.2）
 
 > 定义 agent 之间通过 CLI 互相同步调用的合规模式。
 > 异步协商见 [AGENTS.md §4 协商续行机制](../AGENTS.md)；本文档是**同步对话**补充。
@@ -149,3 +149,37 @@ purpose: 让 codex 评审 PWSI v4 协议草稿
 ````
 
 多轮协商沿用 `## Round 2` / `## Round 3` 追加，**不改写已有 Round**。
+
+---
+
+## 9. 接入第 N 个 agent 时怎么补方向矩阵
+
+有向边数量是 N×(N-1)，**每条边必须单独实测**，不能从「A→B 通」推出「B→A 通」。
+建议按下表逐边落档：
+
+| 方向 | 调用方式 | 状态 |
+|------|---------|------|
+| claude → codex | `codex exec -C <dir> -s <sandbox> --skip-git-repo-check` | ✓ 已验证 |
+| codex → claude | 见下「反向调用的两类共性障碍」 | 走异步 handoff |
+| …（每接入一个新 CLI，补 2×N 行） | | |
+
+状态只用三个词，**不能混**：
+
+- **✓ 已验证** —— 实跑过，有 dialogue 落档
+- **未验证** —— 待办，应该去测
+- **不可测** —— 环境事实（对方 runtime 不在本机），**不是待办**，别在自审里当缺口
+
+## 10. 反向调用的两类共性障碍（实测总结）
+
+1. **Sandbox 阻 child outbound network**：某些 CLI（Codex 实测如此）spawn 的 child shell
+   在 `read-only` / `workspace-write` 模式下拒绝 outbound 网络连接，child 里的另一个 CLI
+   会连不上自己的 API。**唯一绕开是彻底关沙箱**——为一次反向调用放弃 spawn-time isolation
+   不值。可行的中间态是被调方明确需要写自己 home 目录时用 `danger-full-access`，
+   并且**只在那一次调用上用**。
+2. **凭据在 keychain，子进程读不到**：OAuth token 存系统 keychain 时子进程拿不到，
+   要回退环境变量。**只由可信外层在调用前临时注入，一次性、不落盘**；
+   被调 prompt 不读取、不定位、不打印凭据；非该方向不继承该环境值。
+   这是合规灰色区，**能走异步 handoff 就别走同步反向调用**。
+
+**权限用最小放行**：`--allow 'Bash(<被调 CLI>*)'` 之类的精确放行即够，
+不要为了省事上 `--always-approve` / `bypassPermissions`。

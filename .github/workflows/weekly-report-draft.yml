@@ -1,9 +1,28 @@
-name: Weekly Report Draft
+name: Weekly Report Draft (manual)
 
-# 周日 UTC 16:00 = 北京时间周一 00:00（修改 cron 表达式以匹配你的时区）
+# ⚠️⚠️ 这个 workflow **默认只能手动触发**，cron 已被刻意注释掉。请先读完这段再打开它。
+#
+# v0.1.0 时这里挂着 `cron: "0 16 * * 0"` 每周跑一次。看着很合理，实际是个**假绿灯**：
+#
+#   顶层 CI 的 checkout 里**多半没有任何项目数据**——真实使用时各项目目录要么被
+#   .gitignore 排除、要么是独立 git 仓。于是每周一准时跑出一份**空草稿**，
+#   上传成 artifact，30 天后随 runner 一起丢弃。没人看，也没人发现它一直是空的。
+#
+#   假绿灯比没有更有害：它让人以为「周报有自动化兜底了」，从而不再检查周报是否真的在写。
+#
+# 正确的做法是**在本机跑**（数据在哪就在哪跑）：
+#   - macOS   → launchd（~/Library/LaunchAgents/*.plist）
+#   - Linux   → systemd timer 或 cron
+#   - 见 .skill/weekly-report/SKILL.md「自动化：定时出草稿」段
+#
+# 真正的兜底是 health_check.py 运营组的「正式周报 > 14 天未更新 → WARN」，
+# 它在本地每次 commit 时都会跑，看得见数据。
+#
+# 什么情况下值得打开下面的 cron：你用的是 **monorepo 模式**，所有项目数据都真的在这个
+# checkout 里。那时它是有效的——但仍然只出 artifact，不 commit。
 on:
-  schedule:
-    - cron: "0 16 * * 0"
+  # schedule:
+  #   - cron: "0 16 * * 0"   # 周日 UTC 16:00 = UTC+8 周一 00:00
   workflow_dispatch:
 
 jobs:
@@ -18,7 +37,7 @@ jobs:
           # tools/generate_weekly_report.py
           # 项目清单来自 shared/project-registry.json `include_in_weekly=True`
           # 输出：weekly-reports/<年份>/drafts/weekXX_<MMDD>-<MMDD>.md
-          # 限制：只产草稿。owner 按 AGENTS.md 工作流 E 编辑 + 核查外部任务 DB 后定稿
+          # 限制：只产草稿。owner 按 .skill/weekly-report/SKILL.md 的三源交叉核对纪律定稿
           python3 tools/generate_weekly_report.py
           echo "drafts_path=$(ls weekly-reports/*/drafts/*.md 2>/dev/null | tail -1)" >> "$GITHUB_OUTPUT"
           ls -la weekly-reports/*/drafts/ 2>/dev/null | tail -10

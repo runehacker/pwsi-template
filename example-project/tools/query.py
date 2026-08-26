@@ -70,6 +70,7 @@ def parse_frontmatter(path: Path):
         if not m2:
             continue
         key, val = m2.group(1), m2.group(2).strip()
+        val = re.sub(r"\s+#\s.*$", "", val).strip()  # 剥 YAML 行内注释（4 份解析器同步改）
         if val.startswith("[") and val.endswith("]"):
             inner = val[1:-1].strip()
             fm[key] = (
@@ -115,15 +116,52 @@ def collect_all_markdown():
     return out
 
 
+def collect_markdown_paths():
+    """与 collect_all_markdown 同一份文件清单，但**只收路径不读内容**——供 stale 检测用。
+
+    旧实现的 stale 检测直接调 collect_all_markdown()，于是每次查询都要全量 read_text +
+    解析 frontmatter（I/O 成本约等于重建一次索引），把「查询比 grep 便宜」这个前提抵消掉了。
+    """
+    out = []
+    for proj in PROJECTS:
+        proj_dir = ROOT if _MODE == "single" else (ROOT / slug_to_path(proj))
+        if not proj_dir.is_dir():
+            continue
+        for layer in LAYERS:
+            ldir = proj_dir / layer
+            if ldir.is_dir():
+                out.extend(ldir.rglob("*.md"))
+        for name in ("log.md", "tracker.md"):
+            f = proj_dir / name
+            if f.is_file():
+                out.append(f)
+    return out
+
+
 def index_is_stale():
-    """如果 .index.db 不存在或任何 markdown mtime > 索引 mtime → 过期"""
+    """过期判定三条：
+
+    1. `.index.db` 不存在 → 过期
+    2. 任何 markdown mtime > 索引 mtime → 过期
+    3. **文件集合与索引内 meta.path 集合不一致（新增 / 删除 / 改名）→ 过期**
+       —— 只看 mtime 的话，删除与改名不会改变任何存量文件的 mtime，
+          被删掉的文档会永久留在索引里继续被检索到。
+    """
     if not DB_PATH.exists():
         return True
     db_mtime = DB_PATH.stat().st_mtime
-    for p, *_ in collect_all_markdown():
+    paths = collect_markdown_paths()
+    for p in paths:
         if p.stat().st_mtime > db_mtime:
             return True
-    return False
+    try:
+        conn = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True)
+        indexed = {row[0] for row in conn.execute("SELECT path FROM meta")}
+        conn.close()
+    except sqlite3.Error:
+        return True  # 索引损坏 → 重建
+    current = {str(p.relative_to(ROOT)) for p in paths}
+    return indexed != current
 
 
 def build_index(verbose=True):
@@ -292,8 +330,23 @@ def cmd_search(keyword, project=None, layer=None, limit=20):
     return 0
 
 
-def cmd_workline(slug):
-    """取工作线完整上下文：自身 + 关联 artifacts + 关联 topics"""
+def _extract_section(body, heading):
+    """从 markdown body 抓 `## heading` 段（到下一个 `## ` 或文档结束）。"""
+    m = re.search(
+        rf"^## {re.escape(heading)}\s*\n(.*?)(?=^## |\Z)",
+        body,
+        re.DOTALL | re.MULTILINE,
+    )
+    return m.group(1).strip() if m else ""
+
+
+def cmd_workline(slug, full=False):
+    """取工作线上下文：自身 + 关联 artifacts + 关联 topics。
+
+    默认输出"定位器"信息（路径 + 关联 slug）。
+    --full 加上工作线"当前状态"+"下一步"段、各 artifact 标题与摘要——
+    适合 agent 做二次创作 query 时一次性拿全可读上下文。
+    """
     ensure_fresh_index()
     conn = sqlite3.connect(DB_PATH)
     row = conn.execute(
@@ -311,26 +364,85 @@ def cmd_workline(slug):
     if deps:
         print(f"     依赖：{deps}")
     print()
-    if rel_arts:
+
+    # --full：从 docs 表取工作线正文，抽"当前状态"+"下一步"段
+    if full:
+        wl_body_row = conn.execute(
+            "SELECT body FROM docs WHERE slug = ? AND layer = 'worklines' AND project = ?",
+            (slug, project),
+        ).fetchone()
+        if wl_body_row and wl_body_row[0]:
+            body = wl_body_row[0]
+            cur = _extract_section(body, "当前状态")
+            nxt = _extract_section(body, "下一步")
+            if cur:
+                print("  ── 当前状态 ─────────────────")
+                for line in cur.splitlines():
+                    print(f"    {line}")
+                print()
+            if nxt:
+                print("  ── 下一步 ───────────────────")
+                for line in nxt.splitlines():
+                    print(f"    {line}")
+                print()
+
+    # 读侧双向合并：worklines 侧的正向边 ∪ artifacts 侧 related_worklines 声明的反向边。
+    # 反向回填是「建议非强制」（见 shared/templates/README.md），漏填就不该影响检索——
+    # 否则 `--workline X` 与 `grep related_worklines` 会给出两个不同的答案。
+    forward = [a.strip() for a in (rel_arts or "").split(",") if a.strip()]
+    backward = [
+        r[0]
+        for r in conn.execute(
+            "SELECT slug FROM meta WHERE layer = 'artifacts' "
+            "AND (',' || REPLACE(related_worklines, ' ', '') || ',') LIKE ?",
+            (f"%,{slug},%",),
+        )
+    ]
+    merged_arts = forward + [b for b in backward if b not in forward]
+    reverse_only = {b for b in backward if b not in forward}
+
+    if merged_arts:
         print(f"  📦 关联产出（artifacts）：")
-        for a in rel_arts.split(","):
+        for a in merged_arts:
+            mark = "  （反向声明）" if a in reverse_only else ""
             r = conn.execute(
                 "SELECT path, status FROM meta WHERE slug = ? AND layer = 'artifacts'",
-                (a.strip(),),
+                (a,),
             ).fetchone()
             if r:
-                print(f"     • {a.strip()} [{r[1]}]  ({r[0]})")
+                print(f"     • {a} [{r[1]}]  ({r[0]}){mark}")
+                if full:
+                    # 取 artifact 的 title + 摘要段
+                    a_row = conn.execute(
+                        "SELECT title, body FROM docs WHERE slug = ? AND layer = 'artifacts'",
+                        (a,),
+                    ).fetchone()
+                    if a_row:
+                        title, a_body = a_row
+                        if title:
+                            print(f"         title: {title}")
+                        summary = _extract_section(a_body or "", "摘要")
+                        if summary:
+                            for line in summary.splitlines()[:5]:
+                                print(f"         {line}")
             else:
-                print(f"     • {a.strip()}  ⚠️  (未找到，可能引用断)")
+                print(f"     • {a}  ⚠️  (未找到，可能引用断)")
+        if reverse_only:
+            print(f"     （其中 {len(reverse_only)} 条是 artifacts 侧反向声明的，"
+                  f"worklines frontmatter 未回填——不是错误，见 shared/templates/README.md）")
         print()
     if rel_tops:
         print(f"  💡 关联知识（topics）：")
         for t in rel_tops.split(","):
+            t = t.strip()
             r = conn.execute(
                 "SELECT path FROM meta WHERE slug = ? AND layer = 'topics'",
-                (t.strip(),),
+                (t,),
             ).fetchone()
-            print(f"     • {t.strip()}  ({r[0] if r else '⚠️ 未找到'})")
+            print(f"     • {t}  ({r[0] if r else '⚠️ 未找到'})")
+    if not full:
+        print()
+        print("  💡 加 --full 输出工作线「当前状态」+「下一步」段 + artifact 标题/摘要")
     return 0
 
 
@@ -352,6 +464,24 @@ def cmd_artifact(slug):
         print(f"     来源工作线：{rel_wls}")
     if rel_arts:
         print(f"     关联产出：{rel_arts}")
+
+    # 🔗 入边：哪些 worklines 的 related_artifacts 声明了本 slug（反向的另一半）
+    inbound = [
+        r[0]
+        for r in conn.execute(
+            "SELECT slug FROM meta WHERE layer = 'worklines' "
+            "AND (',' || REPLACE(related_artifacts, ' ', '') || ',') LIKE ?",
+            (f"%,{slug},%",),
+        )
+    ]
+    declared = {w.strip() for w in (rel_wls or "").split(",") if w.strip()}
+    if inbound:
+        print(f"     🔗 被引用（worklines 侧声明）：{', '.join(inbound)}")
+        missing = declared - set(inbound)
+        if missing:
+            print(f"        （本卡声明了 {', '.join(sorted(missing))} 但对方未回填——单向边，不是错误）")
+    elif declared:
+        print(f"        （本卡声明的来源工作线均未回填 related_artifacts——单向边，不是错误）")
     return 0
 
 
@@ -447,7 +577,8 @@ def cmd_stats():
 def main():
     parser = argparse.ArgumentParser(description="PWSI query 工具")
     parser.add_argument("keyword", nargs="?", help="全文检索关键词")
-    parser.add_argument("--workline", metavar="SLUG", help="取工作线完整上下文")
+    parser.add_argument("--workline", metavar="SLUG", help="取工作线上下文（默认定位器；加 --full 输出正文段）")
+    parser.add_argument("--full", action="store_true", help="--workline 时一并输出当前状态 + 下一步段 + artifact 摘要")
     parser.add_argument("--artifact", metavar="SLUG", help="取产出元卡")
     parser.add_argument("--ready", action="store_true", help="列出可立即开工的工作线")
     parser.add_argument("--status", help="按 status 过滤（active/paused/blocked/done/archived）")
@@ -468,7 +599,7 @@ def main():
     if args.stats:
         sys.exit(cmd_stats())
     if args.workline:
-        sys.exit(cmd_workline(args.workline))
+        sys.exit(cmd_workline(args.workline, full=args.full))
     if args.artifact:
         sys.exit(cmd_artifact(args.artifact))
     if args.ready:

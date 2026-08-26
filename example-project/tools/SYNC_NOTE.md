@@ -63,6 +63,8 @@ pwsi-template/                ← 顶层 meta 仓（这一份）
 | `external_sync.py` | 外部同步建议通过 MCP 手动，不写脚本 | 同上 |
 | `git-hooks/` + `install_hooks.sh` | 子项目仓不装本地 hooks——靠 CI workflow 兜底（见下） | 同上 |
 | `sync_tools.sh` | 单向同步是顶层职责，子仓不该反向 push | n/a |
+| `session_reflect.py` | 只读顶层 `coordination/audit.log`，子仓没有那个目录 | n/a——会话末反思是 meta 层的事 |
+| `tests/test_agent_identity.py` | 检查的是顶层 `AGENTS.md` §9 / `coordination/active.md` / `shared/templates/`，子仓里这些都不存在 | n/a——同步过来只会产生假失败。CI 里那一步有 `else` 分支优雅跳过 |
 
 ## 子项目仓的 git-hooks 策略
 
@@ -87,4 +89,10 @@ bash tools/install_hooks.sh
 - 顶层 `tools/.index.db`：owner 跨项目检索（query.py meta 模式，扫所有项目）
 - 子项目 `tools/.index.db`：子项目内开发者 cd 进去后本地检索（query.py single 模式，只扫自己）
 
-两份都 `.gitignored`，每次 query.py 自动检查 mtime 重建。
+两份都 `.gitignored`。重建判据两条（**只看 mtime 不够**）：
+
+1. 任何 markdown 的 mtime 晚于索引
+2. **文件集合与索引里的路径集合不一致（新增 / 删除 / 改名）**
+   —— 删除和改名不改变存量文件的 mtime，只看 mtime 的话被删掉的文档会永久留在索引里被检索到
+
+索引还会在 commit 时由 `pre-commit` hook 顺手刷新（**如果**你在子仓装了 hooks；默认不装，见上一节）。

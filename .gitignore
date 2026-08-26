@@ -3,9 +3,13 @@
 # 顶层模板默认追踪 example-project 让它能整体演示；
 # 真实使用时把 example-project 替换成你自己的项目目录，并按需把它们排除。
 
-# ─── 派生索引（可重建）────────────────────────────────────────
+# ─── 派生索引 / 本地状态（可重建）──────────────────────────────
 # 覆盖顶层 tools/.index.db 以及各子项目 <proj>/tools/.index.db
 **/tools/.index.db
+# session_reflect.py 的会话游标（本地状态，换机器重建即可）
+.claude/.session_reflect_state.json
+# health_check 巡检报告（如果你接了定时巡检）
+tools/.health-report.md
 **/tools/__pycache__/
 **/__pycache__/
 
